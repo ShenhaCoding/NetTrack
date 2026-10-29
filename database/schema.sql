@@ -1,0 +1,71 @@
+-- ============================================================
+--  NetTrack database
+--
+--  Import this file first, then sample-data.sql (optional).
+--  phpMyAdmin: Import tab -> choose this file -> Go
+--
+--  WARNING: importing this again deletes all NetTrack data.
+-- ============================================================
+
+CREATE DATABASE IF NOT EXISTS nettrack CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE nettrack;
+
+DROP TABLE IF EXISTS activity_logs;
+DROP TABLE IF EXISTS status_snapshots;
+DROP TABLE IF EXISTS devices;
+DROP TABLE IF EXISTS users;
+
+-- People who can sign in
+CREATE TABLE users (
+    id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    username      VARCHAR(50)  NOT NULL UNIQUE,
+    email         VARCHAR(120) NOT NULL UNIQUE,
+    role          VARCHAR(40)  NOT NULL DEFAULT 'Administrator',
+    password_hash VARCHAR(255) NOT NULL,
+    created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- Every network device NetTrack keeps track of
+CREATE TABLE devices (
+    id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name            VARCHAR(100) NOT NULL,
+    type            VARCHAR(30)  NOT NULL,              -- Router, Switch, Access Point, Server, PC, Printer, Other
+    ip_address      VARCHAR(45)  NOT NULL UNIQUE,
+    mac_address     VARCHAR(17)  NULL,
+    location        VARCHAR(100) NOT NULL,
+    manufacturer    VARCHAR(80)  NULL,
+    notes           TEXT         NULL,
+    status          ENUM('online', 'offline', 'maintenance') NOT NULL DEFAULT 'offline',
+    auto_check      TINYINT(1)   NOT NULL DEFAULT 1,    -- 1 = NetTrack pings it and sets the status
+    last_checked_at DATETIME     NULL,                  -- last automatic ping
+    created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_devices_status (status),
+    INDEX idx_devices_type (type)
+) ENGINE=InnoDB;
+
+-- "Recent Activity" on the dashboard
+CREATE TABLE activity_logs (
+    id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT UNSIGNED NULL,                       -- NULL = done automatically by NetTrack
+    device_id  INT UNSIGNED NULL,
+    action     VARCHAR(20)  NOT NULL,                   -- added, updated, deleted, online, offline, maintenance
+    message    VARCHAR(255) NOT NULL,
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_activity_created (created_at),
+    CONSTRAINT fk_activity_user   FOREIGN KEY (user_id)   REFERENCES users (id)   ON DELETE SET NULL,
+    CONSTRAINT fk_activity_device FOREIGN KEY (device_id) REFERENCES devices (id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- Device counts for each day, used by the "Device status over time" chart
+CREATE TABLE status_snapshots (
+    snapshot_date DATE PRIMARY KEY,
+    total         INT UNSIGNED NOT NULL,
+    online        INT UNSIGNED NOT NULL,
+    offline       INT UNSIGNED NOT NULL,
+    maintenance   INT UNSIGNED NOT NULL
+) ENGINE=InnoDB;
+
+-- Default administrator. The password is in README.md; change it in Settings -> Accounts.
+INSERT INTO users (username, email, role, password_hash) VALUES
+    ('admin', 'admin@nettrack.local', 'Administrator', '$2y$10$sBH5/atFkfVdoQovZTo2G.PKbiG9gc7y5QceO7Yfx7eVN9M5S8DR6');

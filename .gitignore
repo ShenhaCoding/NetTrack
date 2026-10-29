@@ -1,0 +1,9 @@
+# Each teammate's own settings (database password etc.)
+config/config.local.php
+
+# Editor and OS files
+.idea/
+.vscode/
+.claude/
+.DS_Store
+Thumbs.db
