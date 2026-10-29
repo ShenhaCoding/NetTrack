@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Device · NetTrack</title>
+    <link rel="icon" href="../src/assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../src/styles/style.css">
+    <script type="module" src="../src/pages/device-form.js"></script>
+</head>
+<body>
+<!-- Add a device (device-form.html) or edit one (device-form.html?id=5).
+     The sidebar and the account chip are added by src/components/layout.js -->
+<div class="app">
+    <main class="main">
+        <header class="topbar">
+            <div class="page-heading">
+                <div>
+                    <h1 data-heading>Add Device</h1>
+                    <p data-subheading>Add a new device to your network inventory.</p>
+                </div>
+            </div>
+            <div class="topbar-actions"></div>
+        </header>
+
+        <section class="stats" aria-label="Device summary" data-stat-cards></section>
+
+        <form class="card" method="post" data-device-form novalidate>
+            <div class="card-head">
+                <div>
+                    <h2 data-heading>Add Device</h2>
+                    <p>Enter the device details below. Fields marked <span class="req">*</span> are required.</p>
+                </div>
+                <div class="card-actions">
+                    <a class="btn btn-secondary" href="devices.html">Cancel</a>
+                    <button class="btn btn-primary" type="submit" data-busy-label="Saving…">Save Device</button>
+                </div>
+            </div>
+
+            <div class="alert" data-alert hidden></div>
+
+            <!-- The Device type and Status choices come from src/validation/device.js -->
+            <div class="form-grid">
+                <div class="field">
+                    <label for="name">Device name <span class="req">*</span></label>
+                    <input id="name" name="name" placeholder="Core Router R-01" maxlength="100" required>
+                </div>
+
+                <div class="field">
+                    <label for="type">Device type <span class="req">*</span></label>
+                    <select id="type" name="type" required>
+                        <option value="">Select device type</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="ip_address">IP address <span class="req">*</span></label>
+                    <input id="ip_address" name="ip_address" placeholder="192.168.1.1" required>
+                </div>
+
+                <div class="field">
+                    <label for="mac_address">MAC address</label>
+                    <input id="mac_address" name="mac_address" placeholder="00:1A:2B:3C:4D:5E">
+                </div>
+
+                <div class="field">
+                    <label for="location">Location <span class="req">*</span></label>
+                    <input id="location" name="location" placeholder="Server room" maxlength="100" required>
+                </div>
+
+                <div class="field">
+                    <label for="status">Status <span class="req">*</span></label>
+                    <select id="status" name="status" required aria-describedby="status-hint"></select>
+                    <p class="field-hint" id="status-hint">Automatic: NetTrack pings the device every minute and sets Online or Offline for you.</p>
+                </div>
+
+                <div class="field">
+                    <label for="manufacturer">Manufacturer</label>
+                    <input id="manufacturer" name="manufacturer" placeholder="Cisco / TP-Link / Other" list="manufacturers" maxlength="80">
+                    <datalist id="manufacturers">
+                        <option value="Cisco"></option>
+                        <option value="TP-Link"></option>
+                        <option value="MikroTik"></option>
+                        <option value="Ubiquiti"></option>
+                        <option value="HP"></option>
+                        <option value="Dell"></option>
+                        <option value="Lenovo"></option>
+                        <option value="Acer"></option>
+                        <option value="Epson"></option>
+                        <option value="Brother"></option>
+                        <option value="Canon"></option>
+                    </datalist>
+                </div>
+
+                <div class="field">
+                    <label for="notes">Notes</label>
+                    <textarea id="notes" name="notes" rows="1" placeholder="Optional notes about this device" maxlength="1000"></textarea>
+                </div>
+            </div>
+        </form>
+    </main>
+</div>
+</body>
+</html>

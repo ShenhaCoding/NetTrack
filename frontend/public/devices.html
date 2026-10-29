@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Devices · NetTrack</title>
+    <link rel="icon" href="../src/assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../src/styles/style.css">
+    <script type="module" src="../src/pages/devices.js"></script>
+</head>
+<body>
+<!-- The sidebar and the account chip are added by src/components/layout.js -->
+<div class="app">
+    <main class="main">
+        <header class="topbar">
+            <div class="page-heading">
+                <div>
+                    <h1>Devices</h1>
+                    <p>Add, search and manage the devices on your network.</p>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <form class="search" action="devices.html" method="get" role="search" data-search-form>
+                    <span data-icon="search"></span>
+                    <input type="search" name="q" placeholder="Search devices..." aria-label="Search devices" autocomplete="off">
+                </form>
+            </div>
+        </header>
+
+        <section class="stats" aria-label="Device summary" data-stat-cards></section>
+
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <h2>Device Inventory</h2>
+                    <p>Routers, switches, access points, servers, PCs and printers.</p>
+                </div>
+                <a class="btn btn-primary" href="device-form.html"><span data-icon="plus"></span>Add device</a>
+            </div>
+
+            <!-- The dropdown choices come from src/validation/device.js -->
+            <form class="filters" data-filters>
+                <label>
+                    Status
+                    <select name="status">
+                        <option value="">All statuses</option>
+                    </select>
+                </label>
+                <label>
+                    Type
+                    <select name="type">
+                        <option value="">All types</option>
+                    </select>
+                </label>
+                <a href="devices.html" data-clear-filters hidden>Clear filters</a>
+                <p class="filters-count" data-count></p>
+            </form>
+
+            <div data-results hidden>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th>Device</th>
+                            <th>Type</th>
+                            <th>IP address</th>
+                            <th>Location</th>
+                            <th>Status</th>
+                            <th>Last checked</th>
+                            <th class="col-actions">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody data-rows></tbody>
+                    </table>
+                </div>
+                <nav class="pagination" aria-label="Pages" data-pagination hidden></nav>
+            </div>
+
+            <div class="empty" data-empty="filtered" hidden>
+                <span data-icon="search-x"></span>
+                <h3>No devices found</h3>
+                <p>Try a different search or clear the filters.</p>
+                <a class="btn btn-secondary" href="devices.html" data-clear-filters>Clear filters</a>
+            </div>
+
+            <div class="empty" data-empty="none" hidden>
+                <span data-icon="devices"></span>
+                <h3>No devices yet</h3>
+                <p>Add your first router, switch or PC to start tracking it.</p>
+                <a class="btn btn-primary" href="device-form.html"><span data-icon="plus"></span>Add device</a>
+            </div>
+        </section>
+    </main>
+</div>
+
+<dialog class="modal" id="view-modal" aria-labelledby="view-title">
+    <button class="icon-btn modal-close" type="button" data-close-modal aria-label="Close"><span data-icon="x"></span></button>
+    <div class="modal-icon modal-icon-view"><span data-icon="eye"></span></div>
+    <h2 id="view-title">View Device</h2>
+    <dl class="details">
+        <dt>Device</dt><dd data-field="name"></dd>
+        <dt>Type</dt><dd data-field="type"></dd>
+        <dt>IP address</dt><dd data-field="ip_address"></dd>
+        <dt>MAC address</dt><dd data-field="mac_address"></dd>
+        <dt>Location</dt><dd data-field="location"></dd>
+        <dt>Status</dt><dd><span data-field="status"></span></dd>
+        <dt>Status check</dt><dd data-field="monitoring"></dd>
+        <dt>Last checked</dt><dd data-field="last_checked"></dd>
+        <dt>Manufacturer</dt><dd data-field="manufacturer"></dd>
+        <dt>Notes</dt><dd data-field="notes"></dd>
+        <dt>Added</dt><dd data-field="added"></dd>
+    </dl>
+    <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" data-close-modal>Close</button>
+        <a class="btn btn-primary" href="device-form.html" data-field="edit_url"><span data-icon="edit"></span>Edit device</a>
+    </div>
+</dialog>
+
+<dialog class="modal" id="delete-modal" aria-labelledby="delete-title">
+    <form data-delete-form>
+        <button class="icon-btn modal-close" type="button" data-close-modal aria-label="Close"><span data-icon="x"></span></button>
+        <div class="modal-icon modal-icon-delete"><span data-icon="trash"></span></div>
+        <h2 id="delete-title">Delete Device</h2>
+        <p class="modal-sub">Are you sure you want to delete this device? This can't be undone.</p>
+        <dl class="details">
+            <dt>Device</dt><dd data-field="name"></dd>
+            <dt>Type</dt><dd data-field="type"></dd>
+            <dt>IP address</dt><dd data-field="ip_address"></dd>
+            <dt>Location</dt><dd data-field="location"></dd>
+        </dl>
+        <div class="modal-actions modal-actions-split">
+            <button class="btn btn-secondary" type="button" data-close-modal>Cancel</button>
+            <button class="btn btn-danger" type="submit" data-busy-label="Deleting…"><span data-icon="trash"></span>Delete</button>
+        </div>
+    </form>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard · NetTrack</title>
+    <link rel="icon" href="../src/assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../src/styles/style.css">
+    <script type="module" src="../src/pages/dashboard.js"></script>
+</head>
+<body>
+<!-- The sidebar and the account chip are added by src/components/layout.js -->
+<div class="app">
+    <main class="main">
+        <header class="topbar">
+            <div class="page-heading">
+                <div>
+                    <h1>Welcome, <span data-user="name"></span></h1>
+                    <p>Here's what's happening across your network.</p>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <form class="search" action="devices.html" method="get" role="search">
+                    <span data-icon="search"></span>
+                    <input type="search" name="q" placeholder="Search devices..." aria-label="Search devices" autocomplete="off">
+                </form>
+            </div>
+        </header>
+
+        <section class="stats" aria-label="Device summary" data-stat-cards></section>
+
+        <div class="dashboard-grid">
+            <section class="card">
+                <div class="card-head">
+                    <div>
+                        <h2>Device Status</h2>
+                        <p>Current state of registered devices</p>
+                    </div>
+                </div>
+                <div class="donut-wrap" data-donut-chart></div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <div>
+                        <h2>Recent Activity</h2>
+                        <p>Latest changes across your network</p>
+                    </div>
+                </div>
+                <ul class="activity" data-activity></ul>
+            </section>
+        </div>
+    </main>
+</div>
+</body>
+</html>

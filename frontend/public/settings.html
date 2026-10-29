@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Settings · NetTrack</title>
+    <link rel="icon" href="../src/assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../src/styles/style.css">
+    <script type="module" src="../src/pages/settings.js"></script>
+</head>
+<body>
+<!-- Settings with three tabs: About, Accounts and Credits (settings.html?tab=accounts).
+     The sidebar and the account chip are added by src/components/layout.js -->
+<div class="app">
+    <main class="main">
+        <header class="topbar">
+            <div class="page-heading">
+                <span class="heading-icon"><span data-icon="settings"></span></span>
+                <div>
+                    <h1>Settings</h1>
+                    <p>Manage your system preferences and account settings.</p>
+                </div>
+            </div>
+            <div class="topbar-actions"></div>
+        </header>
+
+        <div class="settings-grid">
+            <aside class="card settings-nav">
+                <div class="search">
+                    <span data-icon="search"></span>
+                    <input type="search" placeholder="Find a setting..." aria-label="Find a setting" data-filter-settings>
+                </div>
+                <nav aria-label="Settings">
+                    <a class="settings-link" href="?tab=about" data-tab="about" data-keywords="version system information"><span data-icon="info"></span>About</a>
+                    <a class="settings-link" href="?tab=accounts" data-tab="accounts" data-keywords="profile username email password security"><span data-icon="user"></span>Accounts</a>
+                    <a class="settings-link" href="?tab=credits" data-tab="credits" data-keywords="team developers group members"><span data-icon="users"></span>Credits</a>
+                </nav>
+            </aside>
+
+            <section class="card" data-tab-panel="about" hidden>
+                <h2 class="settings-title">About NetTrack</h2>
+                <div class="about-grid">
+                    <div class="panel">
+                        <div class="about-brand">
+                            <span class="about-logo"><span data-logo></span></span>
+                            <div>
+                                <strong>NetTrack</strong>
+                                <small>Network Device Monitoring &amp; Management System</small>
+                            </div>
+                        </div>
+                        <p class="about-text">
+                            NetTrack is a web-based system designed to help network administrators monitor and manage
+                            network devices in one centralized platform. It provides an easy way to track device
+                            information, check statuses, and view network reports.
+                        </p>
+                    </div>
+                    <dl class="panel info-list">
+                        <dt>Version</dt><dd>1.0</dd>
+                        <dt>System</dt><dd>NetTrack</dd>
+                        <dt>Track</dt><dd>Networking Technology</dd>
+                        <dt>Developer</dt><dd>Group 12</dd>
+                        <dt>Published</dt><dd>2026</dd>
+                    </dl>
+                </div>
+                <div class="panel banner">
+                    <div>
+                        <h3>Smart Network Management</h3>
+                        <p>Keep your devices organized. Stay connected.</p>
+                    </div>
+                    <span data-network-art="light"></span>
+                </div>
+            </section>
+
+            <section class="card" data-tab-panel="accounts" hidden>
+                <h2 class="settings-title">Account Settings</h2>
+                <div class="account-grid">
+                    <form class="panel" method="post" data-profile-form novalidate>
+                        <h3>Profile Information</h3>
+                        <div class="profile-head">
+                            <span class="avatar avatar-lg" data-user="initial"></span>
+                            <div>
+                                <strong data-user="name"></strong>
+                                <p class="muted" data-user="role"></p>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="username">Username</label>
+                            <input id="username" name="username" autocomplete="username">
+                        </div>
+                        <div class="field">
+                            <label for="email">Email address</label>
+                            <input id="email" name="email" type="email" autocomplete="email">
+                        </div>
+                        <div class="field">
+                            <label for="role">Role</label>
+                            <input id="role" data-user="role" readonly>
+                        </div>
+                        <button class="btn btn-primary" type="submit" data-busy-label="Saving…">Save Changes</button>
+                    </form>
+
+                    <form class="panel" method="post" data-password-form novalidate>
+                        <h3>Change Password</h3>
+                        <div class="field">
+                            <label for="current_password">Current password</label>
+                            <div class="password-field">
+                                <input id="current_password" name="current_password" type="password" autocomplete="current-password">
+                                <button class="icon-btn" type="button" data-toggle-password aria-label="Show password"><span data-icon="eye"></span></button>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="new_password">New password</label>
+                            <div class="password-field">
+                                <input id="new_password" name="new_password" type="password" autocomplete="new-password">
+                                <button class="icon-btn" type="button" data-toggle-password aria-label="Show password"><span data-icon="eye"></span></button>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="confirm_password">Confirm new password</label>
+                            <div class="password-field">
+                                <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password">
+                                <button class="icon-btn" type="button" data-toggle-password aria-label="Show password"><span data-icon="eye"></span></button>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" type="submit" data-busy-label="Updating…">Update Password</button>
+                    </form>
+                </div>
+                <p class="note"><span data-icon="info"></span>Keep your account secure. Use a strong password and don't share your login details.</p>
+            </section>
+
+            <section class="card" data-tab-panel="credits" hidden>
+                <h2 class="settings-title">Credits</h2>
+                <p class="settings-subtitle">Meet the team behind NetTrack</p>
+                <div class="panel">
+                    <div class="credits-head">
+                        <span data-icon="users"></span>
+                        <strong>Developed by</strong>
+                        <small>Group 12</small>
+                    </div>
+                    <div class="credits-grid">
+                        <div class="person">
+                            <span class="avatar"><span data-icon="user"></span></span>
+                            <strong>Anna Mhecaella Abante</strong>
+                            <span>UI/UX Web Designer</span>
+                            <span>3rd Year BSIT Student</span>
+                        </div>
+                        <div class="person">
+                            <span class="avatar"><span data-icon="user"></span></span>
+                            <strong>Charmine Gunio</strong>
+                            <span>Frontend Developer</span>
+                            <span>3rd Year BSIT Student</span>
+                        </div>
+                        <div class="person">
+                            <span class="avatar"><span data-icon="user"></span></span>
+                            <strong>Angielyn Ann Luable</strong>
+                            <span>Backend Developer</span>
+                            <span>3rd Year BSIT Student</span>
+                        </div>
+                    </div>
+                    <div class="credits-footer">
+                        Together, we build a better system.
+                        <span data-icon="heart"></span>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+</body>
+</html>

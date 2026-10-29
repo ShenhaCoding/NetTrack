@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in · NetTrack</title>
+    <link rel="icon" href="../src/assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../src/styles/style.css">
+    <script type="module" src="../src/pages/login.js"></script>
+</head>
+<body>
+<main class="auth">
+    <div class="auth-form">
+        <div class="brand">
+            <span class="brand-logo"><span data-logo></span></span>
+            <strong>NetTrack</strong>
+        </div>
+
+        <h1>Welcome!</h1>
+        <p class="lead">Sign in to manage your network devices.</p>
+
+        <div class="alert" data-alert hidden></div>
+
+        <form method="post" data-login-form novalidate>
+            <div class="field">
+                <label for="login">Username or email</label>
+                <input id="login" name="login" autocomplete="username" required autofocus>
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <div class="password-field">
+                    <input id="password" name="password" type="password" autocomplete="current-password" required>
+                    <button class="icon-btn" type="button" data-toggle-password aria-label="Show password"><span data-icon="eye"></span></button>
+                </div>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit" data-busy-label="Signing in…">Sign In</button>
+        </form>
+    </div>
+
+    <section class="auth-panel" aria-hidden="true">
+        <p class="eyebrow">One place for your</p>
+        <h2>NETWORK OVERVIEW</h2>
+        <p>Keep device records clear, organized, and easy to find.</p>
+        <span data-network-art="dark"></span>
+    </section>
+</main>
+</body>
+</html>

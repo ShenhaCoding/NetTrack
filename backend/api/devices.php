@@ -1,0 +1,97 @@
+<?php
+// Devices: list, view, add, edit and delete. Used by the Devices and Add/Edit Device pages.
+//
+//   GET    devices.php?q=&status=&type=&page=  -> {devices, total, page, pages, from, to, counts}
+//   GET    devices.php?id=5                    -> {device}
+//   POST   devices.php            {name, ...}  -> {device, pinged, message}   (adds a device)
+//   PUT    devices.php?id=5       {name, ...}  -> {device, pinged, message}   (updates it)
+//   DELETE devices.php?id=5                    -> {message}
+//
+// When the form has mistakes the answer is 422: {"error": "...", "errors": {"ip_address": "..."}}.
+
+require __DIR__ . '/../src/bootstrap.php';
+$user = require_user();
+
+$id = isset($_GET['id']) ? (int) $_GET['id'] : null;
+
+// The device from ?id=, or a 404 answer when it doesn't exist (any more).
+function device_from_query(?int $id): array
+{
+    $device = $id ? find_device($id) : null;
+    if (!$device) {
+        json_error('That device no longer exists.', 404);
+    }
+    return $device;
+}
+
+// Add a new device ($device = null) or update $device from the JSON the form sent.
+function save_from_request(array $user, ?array $device): never
+{
+    [$values, $errors] = validate_device(request_data(), $device);
+    if ($errors) {
+        json_error('Please fix the highlighted fields.', 422, $errors);
+    }
+
+    $savedId = save_device($values, $device['id'] ?? null);
+
+    if (!$device) {
+        log_activity($user['id'], 'added', "{$values['name']} added", $savedId);
+    } elseif ($values['status'] !== $device['status']) {
+        $label = strtolower(DEVICE_STATUSES[$values['status']]);
+        log_activity($user['id'], $values['status'], "{$values['name']} marked $label", $savedId);
+    } else {
+        log_activity($user['id'], 'updated', "{$values['name']} updated", $savedId);
+    }
+
+    // Automatic devices are pinged right away, so the list shows the real status.
+    $message = "{$values['name']} saved.";
+    $pinged = check_device_now($savedId);
+    if ($pinged) {
+        $message .= ' Ping check: ' . DEVICE_STATUSES[$pinged] . '.';
+    }
+    record_snapshot();
+
+    json_response([
+        'device'  => device_to_array(find_device($savedId)),
+        'pinged'  => $pinged,
+        'message' => $message,
+    ], $device ? 200 : 201);
+}
+
+switch (request_method()) {
+    case 'GET':
+        if ($id !== null) {
+            json_response(['device' => device_to_array(device_from_query($id))]);
+        }
+
+        $filters = [
+            'q'      => trim($_GET['q'] ?? ''),
+            'status' => $_GET['status'] ?? '',
+            'type'   => $_GET['type'] ?? '',
+        ];
+        $result = search_devices($filters, (int) ($_GET['page'] ?? 1), (int) config('devices_per_page'));
+        json_response([
+            'devices' => array_map('device_to_array', $result['rows']),
+            'total'   => $result['total'],
+            'page'    => $result['page'],
+            'pages'   => $result['pages'],
+            'from'    => $result['from'],
+            'to'      => $result['to'],
+            'counts'  => status_counts(),
+        ]);
+
+    case 'POST':
+        save_from_request($user, null);
+
+    case 'PUT':
+        save_from_request($user, device_from_query($id));
+
+    case 'DELETE':
+        $device = device_from_query($id);
+        delete_device($device['id']);
+        log_activity($user['id'], 'deleted', "{$device['name']} deleted");
+        record_snapshot();
+        json_response(['message' => "{$device['name']} was deleted."]);
+}
+
+json_error('Use GET, POST, PUT or DELETE.', 405);

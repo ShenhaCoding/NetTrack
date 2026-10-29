@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reports · NetTrack</title>
+    <link rel="icon" href="../src/assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../src/styles/style.css">
+    <script type="module" src="../src/pages/reports.js"></script>
+</head>
+<body>
+<!-- The sidebar and the account chip are added by src/components/layout.js -->
+<div class="app">
+    <main class="main">
+        <header class="topbar">
+            <div class="page-heading">
+                <div>
+                    <h1>Reports</h1>
+                    <p>Device status over time and device counts by type.</p>
+                </div>
+            </div>
+            <div class="topbar-actions"></div>
+        </header>
+
+        <div class="reports">
+            <section class="card">
+                <div class="card-head">
+                    <div>
+                        <h2>Device status over time</h2>
+                        <p>Online devices over the last 7 days</p>
+                    </div>
+                    <button class="btn btn-secondary no-print" type="button" data-print><span data-icon="printer"></span>Print report</button>
+                </div>
+                <div class="chart-scroll" data-chart></div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <div>
+                        <h2>Devices by type</h2>
+                        <p data-total></p>
+                    </div>
+                </div>
+                <div class="bars" data-bars></div>
+            </section>
+        </div>
+    </main>
+</div>
+</body>
+</html>

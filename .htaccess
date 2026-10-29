@@ -1,0 +1,18 @@
+# NetTrack in Apache (XAMPP or Docker). The project folder is the website:
+#   frontend/      the pages, styles and scripts the browser loads
+#   backend/api/   the JSON the pages ask for
+# backend/src, backend/config, backend/scripts, databased and docker each have
+# their own .htaccess with "Require all denied", so the browser can't open them.
+
+DirectoryIndex index.html
+
+# Don't list the files of a folder that has no index.html
+Options -Indexes
+
+# Hide the git, editor and Claude folders (.git, .gitignore, .idea, .claude)
+RedirectMatch 404 /\.(git|idea|claude)
+
+# The Docker settings hold the development database passwords
+<Files "docker-compose.yml">
+    Require all denied
+</Files>
