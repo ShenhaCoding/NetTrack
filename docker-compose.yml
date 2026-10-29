@@ -7,7 +7,7 @@
 name: nettrack
 
 services:
-  # The website
+  # The website: the project folder is the web root (see docker/apache.conf)
   app:
     build: ./docker
     ports:
@@ -27,7 +27,7 @@ services:
   # Pings automatic devices every minute, even when nobody has NetTrack open
   monitor:
     build: ./docker
-    command: php scripts/check-status.php --watch
+    command: php backend/scripts/check-status.php --watch
     working_dir: /var/www/html
     volumes:
       - .:/var/www/html
@@ -37,19 +37,20 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # The database. schema.sql and sample-data.sql are imported the first time it starts.
+  # The database. databased/schema/schema.sql and sample-data.sql are imported the first time it starts.
   db:
     image: mariadb:10.11
     environment:
-      TZ: Asia/Manila   # same as 'timezone' in config/config.php
+      TZ: Asia/Manila   # same as 'timezone' in backend/config/config.php
       MARIADB_ROOT_PASSWORD: root
       MARIADB_DATABASE: nettrack
       MARIADB_USER: nettrack
       MARIADB_PASSWORD: nettrack
     volumes:
       - db-data:/var/lib/mysql
-      - ./database/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
-      - ./database/sample-data.sql:/docker-entrypoint-initdb.d/2-sample-data.sql:ro
+      # Numbered so schema.sql runs before sample-data.sql
+      - ./databased/schema/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+      - ./databased/schema/sample-data.sql:/docker-entrypoint-initdb.d/2-sample-data.sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s

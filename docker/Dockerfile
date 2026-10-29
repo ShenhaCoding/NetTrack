@@ -8,10 +8,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && docker-php-ext-install pdo_mysql
 
-# Serve only the public/ folder
-ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
-RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
-    && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
+# Serve the project folder (/var/www/html) and let its .htaccess files keep
+# backend/src, backend/config, databased, ... private
+COPY apache.conf /etc/apache2/sites-available/000-default.conf
 
-# Development settings: show PHP errors on the page
+# Development settings: PHP errors go to the log (docker compose logs app)
 RUN cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"

@@ -1,31 +1,13 @@
 <?php
 // Everything about devices: counts, search, saving and deleting.
 
+// The pages use the same lists and checks: keep frontend/src/validation/device.js in step.
 const DEVICE_TYPES = ['Router', 'Switch', 'Access Point', 'Server', 'PC', 'Printer', 'Other'];
 
 const DEVICE_STATUSES = [
     'online'      => 'Online',
     'offline'     => 'Offline',
     'maintenance' => 'Maintenance',
-];
-
-// Choices for the Status field on the Add/Edit form.
-const STATUS_OPTIONS = [
-    'auto'        => 'Automatic (ping)',
-    'online'      => 'Online',
-    'offline'     => 'Offline',
-    'maintenance' => 'Maintenance',
-];
-
-// Bar colors on the Reports page.
-const TYPE_COLORS = [
-    'Router'       => '#2c4a6e',
-    'Switch'       => '#98d89a',
-    'Access Point' => '#dcd597',
-    'Server'       => '#9cc3da',
-    'PC'           => '#d99a9a',
-    'Printer'      => '#a9c4d3',
-    'Other'        => '#c3c8cd',
 ];
 
 function status_counts(): array
@@ -99,14 +81,14 @@ function find_device(int $id): ?array
 function validate_device(array $input, ?array $existing = null): array
 {
     $data = [
-        'name'         => trim($input['name'] ?? ''),
-        'type'         => $input['type'] ?? '',
-        'ip_address'   => trim($input['ip_address'] ?? ''),
-        'mac_address'  => strtoupper(str_replace('-', ':', trim($input['mac_address'] ?? ''))),
-        'location'     => trim($input['location'] ?? ''),
-        'manufacturer' => trim($input['manufacturer'] ?? ''),
-        'notes'        => trim($input['notes'] ?? ''),
-        'mode'         => $input['status'] ?? '',
+        'name'         => trim(text_input($input, 'name')),
+        'type'         => text_input($input, 'type'),
+        'ip_address'   => trim(text_input($input, 'ip_address')),
+        'mac_address'  => strtoupper(str_replace('-', ':', trim(text_input($input, 'mac_address')))),
+        'location'     => trim(text_input($input, 'location')),
+        'manufacturer' => trim(text_input($input, 'manufacturer')),
+        'notes'        => trim(text_input($input, 'notes')),
+        'mode'         => text_input($input, 'status'),
         'status'       => $existing['status'] ?? 'offline',
         'auto_check'   => 0,
     ];
@@ -192,27 +174,11 @@ function delete_device(int $id): void
     db()->prepare('DELETE FROM devices WHERE id = ?')->execute([$id]);
 }
 
-// ---- Display helpers ----
-
-function status_badge(string $status): string
-{
-    return '<span class="badge badge-' . e($status) . '" data-status-badge>' . e(DEVICE_STATUSES[$status] ?? $status) . '</span>';
-}
-
-// CSS for the dashboard donut chart (same math as updateDonut() in live.js).
-function donut_gradient(array $counts): string
-{
-    if (!$counts['total']) {
-        return 'var(--border)';
-    }
-    $online = $counts['online'] / $counts['total'] * 100;
-    $offline = $online + $counts['offline'] / $counts['total'] * 100;
-    return sprintf('conic-gradient(var(--online) 0 %.2f%%, var(--offline) 0 %.2f%%, var(--maintenance) 0 100%%)', $online, $offline);
-}
+// ---- What the pages get ----
 
 function status_mode(array $device): string
 {
-    return $device['mode'] ?? ($device['auto_check'] ? 'auto' : $device['status']);
+    return $device['auto_check'] ? 'auto' : $device['status'];
 }
 
 function last_checked_label(array $device): string
@@ -220,8 +186,8 @@ function last_checked_label(array $device): string
     return $device['auto_check'] ? time_ago($device['last_checked_at']) : 'Manual';
 }
 
-// The device details the View and Delete popups show.
-function device_for_js(array $device): array
+// One device as JSON: the table row, the View and Delete popups and the Edit form all use this.
+function device_to_array(array $device): array
 {
     return [
         'id'           => (int) $device['id'],
@@ -230,12 +196,13 @@ function device_for_js(array $device): array
         'ip_address'   => $device['ip_address'],
         'mac_address'  => $device['mac_address'] ?? '',
         'location'     => $device['location'],
-        'status'       => $device['status'],
         'manufacturer' => $device['manufacturer'] ?? '',
         'notes'        => $device['notes'] ?? '',
+        'status'       => $device['status'],
+        'mode'         => status_mode($device),
+        'auto_check'   => (bool) $device['auto_check'],
         'monitoring'   => $device['auto_check'] ? 'Automatic (ping every minute)' : 'Manual',
-        'last_checked' => $device['auto_check'] ? time_ago($device['last_checked_at']) : '',
+        'last_checked' => last_checked_label($device),
         'added'        => date('M j, Y', strtotime($device['created_at'])),
-        'edit_url'     => 'device-form.php?id=' . $device['id'],
     ];
 }

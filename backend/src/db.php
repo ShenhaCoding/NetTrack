@@ -18,9 +18,13 @@ function db(): PDO
             PDO::ATTR_EMULATE_PREPARES   => false,
         ]);
     } catch (PDOException $ex) {
-        http_response_code(500);
-        exit('Cannot connect to the database: ' . e($ex->getMessage())
-            . '. Make sure MySQL is running in XAMPP and that you imported database/schema.sql.');
+        $message = 'Cannot connect to the database: ' . $ex->getMessage()
+            . '. Make sure MySQL is running and that you imported databased/schema/schema.sql.';
+        if (PHP_SAPI === 'cli') {
+            fwrite(STDERR, $message . PHP_EOL);
+            exit(1);
+        }
+        json_error($message, 500);
     }
 
     // Use the same clock as PHP so times like "2 mins ago" are right.

@@ -2,7 +2,7 @@
 // NetTrack settings.
 //
 // Need different values on your computer (for example a MySQL password)?
-// Create config/config.local.php with only the values you want to change:
+// Create backend/config/config.local.php with only the values you want to change:
 //
 //   <?php
 //   return ['db' => ['password' => 'your-password']];
@@ -12,7 +12,8 @@
 return [
     'timezone' => 'Asia/Manila',
 
-    // XAMPP defaults. Docker sets the DB_* values itself (see docker-compose.yml).
+    // XAMPP defaults. DB_* environment variables win when they are set
+    // (Docker sets them itself, see docker-compose.yml).
     'db' => [
         'host'     => getenv('DB_HOST') ?: '127.0.0.1',
         'port'     => (int) (getenv('DB_PORT') ?: 3306),

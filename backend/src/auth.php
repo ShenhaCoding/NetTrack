@@ -15,12 +15,13 @@ function current_user(): ?array
     return $user;
 }
 
-// Put this at the top of every page that needs a signed-in user.
-function require_login(): array
+// Put this at the top of every API file that needs a signed-in user.
+// Answers 401 when nobody is signed in, and the page sends the browser to the login page.
+function require_user(): array
 {
     $user = current_user();
     if (!$user) {
-        redirect('login.php');
+        json_error('Please sign in again.', 401);
     }
     return $user;
 }
@@ -28,6 +29,19 @@ function require_login(): array
 function display_name(array $user): string
 {
     return ucfirst($user['username']);
+}
+
+// The user details the pages show (sidebar chip, account popup, Settings).
+function user_to_array(array $user): array
+{
+    return [
+        'id'       => (int) $user['id'],
+        'username' => $user['username'],
+        'email'    => $user['email'],
+        'role'     => $user['role'],
+        'name'     => display_name($user),
+        'initial'  => strtoupper($user['username'][0]),
+    ];
 }
 
 function attempt_login(string $login, string $password): bool
@@ -48,6 +62,15 @@ function attempt_login(string $login, string $password): bool
 function logout(): void
 {
     $_SESSION = [];
+    $cookie = session_get_cookie_params();
+    setcookie(session_name(), '', [
+        'expires'  => time() - 3600,
+        'path'     => $cookie['path'],
+        'domain'   => $cookie['domain'],
+        'secure'   => $cookie['secure'],
+        'httponly' => $cookie['httponly'],
+        'samesite' => $cookie['samesite'],
+    ]);
     session_destroy();
 }
 
@@ -56,8 +79,8 @@ function logout(): void
 function validate_profile(array $input, int $userId): array
 {
     $data = [
-        'username' => trim($input['username'] ?? ''),
-        'email'    => trim($input['email'] ?? ''),
+        'username' => trim(text_input($input, 'username')),
+        'email'    => trim(text_input($input, 'email')),
     ];
     $errors = [];
 
@@ -97,15 +120,15 @@ function change_password(int $userId, array $input): array
     $stmt->execute([$userId]);
     $hash = (string) $stmt->fetchColumn();
 
-    $new = $input['new_password'] ?? '';
+    $new = text_input($input, 'new_password');
     $errors = [];
 
-    if (!password_verify($input['current_password'] ?? '', $hash)) {
+    if (!password_verify(text_input($input, 'current_password'), $hash)) {
         $errors['current_password'] = 'Your current password is incorrect.';
     }
     if (strlen($new) < 8) {
         $errors['new_password'] = 'Use at least 8 characters.';
-    } elseif ($new !== ($input['confirm_password'] ?? '')) {
+    } elseif ($new !== text_input($input, 'confirm_password')) {
         $errors['confirm_password'] = 'The new passwords do not match.';
     }
 
