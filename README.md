@@ -5,7 +5,7 @@ NetTrack helps a network administrator keep track of every network device in an 
 add devices, view and update their details, search them, and see the whole network at a glance on a dashboard.
 Device status can be set by hand or checked **automatically** with ping.
 
-Built with plain **HTML, CSS, JavaScript, PHP 8 and MySQL** (no frameworks, no build step), so it runs on XAMPP.
+Built with plain **HTML, CSS, JavaScript, PHP 8 and MySQL** (no frameworks, no build step), and runs in **Docker**.
 The pages are plain HTML files; JavaScript asks the PHP backend for the data as JSON.
 
 ## Folder structure
@@ -41,8 +41,8 @@ NetTrack/
 │   │   ├── reports.php        data for the Reports page
 │   │   └── account.php        save profile, change password
 │   ├── src/                   PHP code the API uses (database, login, devices, activity, ping checks)
-│   ├── config/config.php      database and app settings
-│   └── scripts/check-status.php  runs the ping checks from the command line
+│   ├── config/config.php      app settings (ping timing, ports to try)
+│   └── scripts/check-status.php  the ping checks the monitor container runs every minute
 ├── databased/schema/
 │   ├── schema.sql             creates the database and tables (import first)
 │   └── sample-data.sql        96 demo devices (optional)
@@ -62,9 +62,10 @@ The browser can only open `frontend/` and `backend/api/`. `backend/src`, `backen
 | What a page shows | the page in `frontend/public/` and its script in `frontend/src/pages/` |
 | The sidebar, page header or account popup | `frontend/src/components/layout.js` |
 | How devices are saved or searched | `backend/src/devices.php` and `backend/api/devices.php` |
-| Device types (Router, Switch…) | `DEVICE_TYPES` in `backend/src/devices.php` **and** `frontend/src/validation/device.js` |
+| Device types (Router, Phone…) | `DEVICE_TYPES` in `backend/src/devices.php` **and** `frontend/src/validation/device.js` (bar colour: `frontend/src/pages/reports.js`) |
 | Form checks | `backend/src/` (always checked) and `frontend/src/validation/` (checked first, in the browser) |
-| Database password, ping timing | `backend/config/config.php` |
+| Ping timing, ports tried when ping is blocked | `backend/config/config.php` |
+| Database password | `docker-compose.yml` (`DB_PASSWORD` and `MARIADB_PASSWORD`) |
 
 ## How the frontend talks to the backend
 
@@ -86,27 +87,7 @@ When a form has mistakes the answer is `422` with a message per field: `{"error"
 Changes (`POST`, `PUT`, `DELETE`) must be sent as JSON. Together with the `SameSite=Lax` session cookie, this stops
 other websites from making changes in NetTrack (CSRF).
 
-## Setup with XAMPP
-
-1. Put this folder in `C:\xampp\htdocs\NetTrack`.
-2. Open the XAMPP Control Panel and start **Apache** and **MySQL**.
-3. Go to <http://localhost/phpmyadmin> → **Import** → choose `databased/schema/schema.sql` → **Go**.
-4. Optional: import `databased/schema/sample-data.sql` the same way to get 96 demo devices.
-5. Open <http://localhost/NetTrack>.
-
-**Default login:** username `admin`, password `admin123`.
-Change the password right away in **Settings → Accounts**.
-
-> Your MySQL has a password, or uses a different port? Create `backend/config/config.local.php`:
-> ```php
-> <?php
-> return ['db' => ['password' => 'your-password', 'port' => 3306]];
-> ```
-> This file is ignored by git, so each teammate can have their own.
-
-Use Apache (XAMPP or Docker). PHP's own `php -S` server ignores `.htaccess`, so it would show the private folders.
-
-## Setup with Docker (instead of XAMPP)
+## Setup
 
 Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), then in this folder run:
 
@@ -116,13 +97,19 @@ docker compose up -d --build
 
 | Open | What |
 |---|---|
-| <http://localhost:8080> | NetTrack (same default login as above) |
+| <http://localhost:8080> | NetTrack |
 | <http://localhost:8081> | phpMyAdmin (user `nettrack`, password `nettrack`) |
+
+**Default login:** username `admin`, password `admin123`.
+Change the password right away in **Settings → Accounts**.
 
 - The database and the 96 sample devices are created automatically the first time (from `databased/schema/`).
 - Code changes show up right away; just refresh the browser.
 - Automatic ping checks run every minute in the background (the `monitor` container).
+- NetTrack starts again by itself whenever Docker Desktop starts. To have it running after every PC restart,
+  turn on **Start Docker Desktop when you sign in** in Docker Desktop's settings.
 - Inside Docker, `127.0.0.1` means the container itself, not your PC.
+- Always open NetTrack through `http://localhost:8080`. PHP's own `php -S` server ignores `.htaccess`, so it would show the private folders.
 
 | Command | Does |
 |---|---|
@@ -130,6 +117,14 @@ docker compose up -d --build
 | `docker compose down -v` | Stop and **delete all data**, so the next start is fresh |
 | `docker compose logs -f monitor` | Watch the automatic status checks |
 | `docker compose logs -f app` | See PHP errors |
+| `docker compose up -d --build` | Start again after changing a file in `docker/` |
+
+> Want different settings on your computer (for example a longer ping wait)? Create `backend/config/config.local.php`:
+> ```php
+> <?php
+> return ['monitor' => ['timeout_ms' => 2000]];
+> ```
+> This file is ignored by git, so each teammate can have their own.
 
 ## Automatic status
 
@@ -146,16 +141,15 @@ How the checks run:
 - **Right after you save** an automatic device, NetTrack pings it and the message says the result (`Ping check: Online.`).
 - **While the Dashboard or Devices page is open**, the page asks `backend/api/status.php` every 30 seconds.
   That pings the devices that are due and updates the numbers without reloading.
-- **To check even when nobody has NetTrack open**, run the script with Windows Task Scheduler every minute:
-  ```
-  schtasks /create /sc minute /mo 1 /tn "NetTrack Check" /tr "C:\xampp\php\php.exe C:\xampp\htdocs\NetTrack\backend\scripts\check-status.php"
-  ```
-  Or keep it running in a terminal: `C:\xampp\php\php.exe backend\scripts\check-status.php --watch`
+- **Even when nobody has NetTrack open**, the `monitor` container checks the devices every minute
+  (`docker compose logs -f monitor` shows it).
 
 Good to know:
 
 - Pings only reach devices on the **same network** as the computer running NetTrack.
-- **Windows PCs block ping** by default (firewall), so they show Offline. Use a manual status for those.
+- **No answer to ping?** Windows PCs and many printers block it. NetTrack then tries the device's usual ports
+  (web page, SSH, Windows file sharing and Remote Desktop, printer, iPhone). If one accepts a connection, the device is Online.
+  The list is `'ports'` in `backend/config/config.php`. A device that blocks both still shows Offline; use a manual status for it.
 - Each device is pinged twice, so one lost packet doesn't mark it Offline.
 - The sample device **NetTrack Host (this PC)** points to `127.0.0.1`, so you can see automatic checks working right away.
 
@@ -170,13 +164,12 @@ Good to know:
 
 ## Troubleshooting
 
-- **"Cannot connect to the database"**: start MySQL in XAMPP, import `databased/schema/schema.sql`, and check `backend/config/config.php`.
-- **MySQL won't start in XAMPP**: another program is using port 3306 (often Docker or a separate MySQL install).
-  Stop that program, or change the port in XAMPP and in `backend/config/config.local.php`.
+- **"Cannot connect to the database"**: check that the `db` container is running and healthy with `docker compose ps`,
+  and look at `docker compose logs db`.
 - **Docker says port 8080 or 8081 is already in use**: change the first number in `docker-compose.yml`
   (for example `"8090:80"`) and open that port instead.
 - **A page stays empty**: open the browser's developer tools (F12) → Console. The pages are ES modules,
-  so they must be opened through Apache (`http://…`), not by double-clicking the HTML file.
+  so they must be opened through `http://localhost:8080`, not by double-clicking the HTML file.
 - **Everything shows Offline**: the devices aren't reachable from this computer, or they block ping.
 
 ## Team

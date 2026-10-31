@@ -11,6 +11,8 @@ const TYPE_LABELS = {
     'Access Point': 'Access Points',
     'Server': 'Servers',
     'PC': 'PCs',
+    'Laptop': 'Laptops',
+    'Phone': 'Phones',
     'Printer': 'Printers',
     'Other': 'Other',
 };
@@ -22,6 +24,8 @@ const TYPE_COLORS = {
     'Access Point': '#dcd597',
     'Server': '#9cc3da',
     'PC': '#d99a9a',
+    'Laptop': '#e3b98f',
+    'Phone': '#b9a6d9',
     'Printer': '#a9c4d3',
     'Other': '#c3c8cd',
 };

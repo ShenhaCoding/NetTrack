@@ -1,6 +1,7 @@
 # Run NetTrack with Docker:   docker compose up -d
 #   NetTrack     http://localhost:8080
 #   phpMyAdmin   http://localhost:8081
+# It starts again by itself when Docker Desktop starts (restart: unless-stopped).
 # Stop it:                    docker compose down
 # Start over with fresh data: docker compose down -v   (deletes the database)
 
@@ -23,6 +24,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    restart: unless-stopped
 
   # Pings automatic devices every minute, even when nobody has NetTrack open
   monitor:
@@ -56,6 +58,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+    restart: unless-stopped
 
   # Browse the database at http://localhost:8081 (user: nettrack, password: nettrack)
   phpmyadmin:
@@ -66,6 +69,7 @@ services:
       PMA_HOST: db
     depends_on:
       - db
+    restart: unless-stopped
 
 volumes:
   db-data:

@@ -12,5 +12,8 @@ RUN apt-get update \
 # backend/src, backend/config, databased, ... private
 COPY apache.conf /etc/apache2/sites-available/000-default.conf
 
+# Lets .htaccess tell the browser to check for newer CSS/JS (Cache-Control)
+RUN a2enmod headers
+
 # Development settings: PHP errors go to the log (docker compose logs app)
 RUN cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"

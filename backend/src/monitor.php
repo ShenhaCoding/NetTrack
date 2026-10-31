@@ -3,6 +3,8 @@
 //
 // Only devices whose Status is "Automatic (ping)" are checked.
 // Devices in Maintenance are always skipped.
+// A device that doesn't answer ping still counts as Online when one of its usual
+// ports accepts a connection (config 'monitor' => 'ports').
 
 // Ping the device that was just saved so its status is right away correct.
 // Returns the new status, or null if the device isn't set to automatic.
@@ -38,7 +40,14 @@ function run_status_checks(): int
 
 function check_devices(array $devices): void
 {
-    $replied = ping_many(array_column($devices, 'ip_address', 'id'));
+    $ips = array_column($devices, 'ip_address', 'id');
+    $replied = ping_many($ips);
+
+    // Windows PCs and many printers block ping. Before calling them Offline,
+    // see if one of their usual ports answers.
+    foreach (open_port_many(array_diff_key($ips, array_filter($replied))) as $id => $open) {
+        $replied[$id] = $open;
+    }
 
     $update = db()->prepare("UPDATE devices SET status = ?, last_checked_at = NOW()
                              WHERE id = ? AND auto_check = 1 AND status <> 'maintenance'");
@@ -92,6 +101,57 @@ function ping_command(string $ip, int $timeoutMs): array
         return [$ping, '-n', '2', '-w', (string) $timeoutMs, $ip];
     }
     return ['ping', '-c', '2', '-W', (string) max(1, (int) ceil($timeoutMs / 1000)), $ip];
+}
+
+// Try the usual ports of many IP addresses at the same time.
+// Returns [key => true if any port accepted the connection].
+function open_port_many(array $ips): array
+{
+    $ports = config('monitor')['ports'];
+    $timeoutMs = (int) config('monitor')['timeout_ms'];
+    $open = array_fill_keys(array_keys($ips), false);
+
+    foreach (array_chunk($ips, 32, true) as $batch) {
+        // Start every connection now, then wait for all of them together
+        $connecting = [];
+        foreach ($batch as $key => $ip) {
+            if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+                continue;
+            }
+            $host = str_contains($ip, ':') ? "[$ip]" : $ip; // IPv6 needs brackets
+            foreach ($ports as $port) {
+                $socket = @stream_socket_client("tcp://$host:$port", $errno, $error, 0,
+                    STREAM_CLIENT_CONNECT | STREAM_CLIENT_ASYNC_CONNECT);
+                if ($socket) {
+                    $connecting[] = [$key, $socket];
+                }
+            }
+        }
+
+        $deadline = microtime(true) + $timeoutMs / 1000;
+        while ($connecting && ($left = $deadline - microtime(true)) > 0) {
+            $read = $except = null;
+            $write = array_column($connecting, 1);
+            if (!@stream_select($read, $write, $except, 0, (int) ($left * 1_000_000))) {
+                break; // time is up
+            }
+            // A socket turns "writable" when its connection attempt is over.
+            // It only worked if there is a device on the other end.
+            foreach ($connecting as $i => [$key, $socket]) {
+                if (in_array($socket, $write, true)) {
+                    if (stream_socket_get_name($socket, true) !== false) {
+                        $open[$key] = true;
+                    }
+                    fclose($socket);
+                    unset($connecting[$i]);
+                }
+            }
+        }
+        foreach ($connecting as [, $socket]) {
+            fclose($socket);
+        }
+    }
+    return $open;
 }
 
 // ---- Status history for the Reports page ----

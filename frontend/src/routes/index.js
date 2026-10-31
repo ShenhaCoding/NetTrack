@@ -1,5 +1,5 @@
-// Every page of NetTrack. The links are worked out from where this file is, so they work
-// whether NetTrack runs at http://localhost:8080/ (Docker) or http://localhost/NetTrack/ (XAMPP).
+// Every page of NetTrack. The links are worked out from where this file is, so they keep
+// working if NetTrack is ever served from a sub-folder (e.g. http://server/NetTrack/).
 
 const page = (file) => new URL(`../../public/${file}`, import.meta.url).pathname;
 

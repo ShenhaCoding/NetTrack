@@ -2,11 +2,11 @@
 // Runs the automatic status check from the command line, so devices are
 // checked even when nobody has NetTrack open in a browser.
 //
-// Check once (use this with Windows Task Scheduler, repeating every 1 minute):
-//   C:\xampp\php\php.exe C:\xampp\htdocs\NetTrack\backend\scripts\check-status.php
+// The monitor container in docker-compose.yml keeps it running with --watch
+// (checks every minute), so you don't need to start it yourself.
 //
-// Keep checking every minute until you close the window:
-//   C:\xampp\php\php.exe C:\xampp\htdocs\NetTrack\backend\scripts\check-status.php --watch
+// See what it does:   docker compose logs -f monitor
+// Check once by hand: docker compose exec app php backend/scripts/check-status.php
 
 if (PHP_SAPI !== 'cli') {
     exit('Run this file from the command line.');

@@ -1,4 +1,4 @@
-# NetTrack in Apache (XAMPP or Docker). The project folder is the website:
+# NetTrack in Apache (docker/apache.conf). The project folder is the website:
 #   frontend/      the pages, styles and scripts the browser loads
 #   backend/api/   the JSON the pages ask for
 # backend/src, backend/config, backend/scripts, databased and docker each have
@@ -16,3 +16,12 @@ RedirectMatch 404 /\.(git|idea|claude)
 <Files "docker-compose.yml">
     Require all denied
 </Files>
+
+# Make the browser ask for a newer copy of the pages, styles and scripts every time,
+# so a normal refresh shows code changes (no Ctrl+F5). Unchanged files still come
+# from the browser's cache (the server just answers "304 Not Modified").
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|css|js|svg)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>

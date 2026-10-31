@@ -29,7 +29,7 @@ CREATE TABLE users (
 CREATE TABLE devices (
     id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name            VARCHAR(100) NOT NULL,
-    type            VARCHAR(30)  NOT NULL,              -- Router, Switch, Access Point, Server, PC, Printer, Other
+    type            VARCHAR(30)  NOT NULL,              -- Router, Switch, Access Point, Server, PC, Laptop, Phone, Printer, Other
     ip_address      VARCHAR(45)  NOT NULL UNIQUE,
     mac_address     VARCHAR(17)  NULL,
     location        VARCHAR(100) NOT NULL,

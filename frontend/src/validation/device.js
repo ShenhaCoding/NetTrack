@@ -1,7 +1,7 @@
 // Device lists and the Add/Edit form checks. They match backend/src/devices.php, so most mistakes
 // show up before anything is sent. The server checks everything again (and also that the IP is free).
 
-export const DEVICE_TYPES = ['Router', 'Switch', 'Access Point', 'Server', 'PC', 'Printer', 'Other'];
+export const DEVICE_TYPES = ['Router', 'Switch', 'Access Point', 'Server', 'PC', 'Laptop', 'Phone', 'Printer', 'Other'];
 
 export const DEVICE_STATUSES = {
     online: 'Online',

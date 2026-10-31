@@ -2,7 +2,7 @@
 // Everything about devices: counts, search, saving and deleting.
 
 // The pages use the same lists and checks: keep frontend/src/validation/device.js in step.
-const DEVICE_TYPES = ['Router', 'Switch', 'Access Point', 'Server', 'PC', 'Printer', 'Other'];
+const DEVICE_TYPES = ['Router', 'Switch', 'Access Point', 'Server', 'PC', 'Laptop', 'Phone', 'Printer', 'Other'];
 
 const DEVICE_STATUSES = [
     'online'      => 'Online',
