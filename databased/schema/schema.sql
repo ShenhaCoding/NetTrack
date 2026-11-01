@@ -23,6 +23,7 @@ CREATE TABLE users (
     email         VARCHAR(120) NOT NULL UNIQUE,
     role          VARCHAR(40)  NOT NULL DEFAULT 'Administrator',
     password_hash VARCHAR(255) NOT NULL,
+    alerts_seen_id INT UNSIGNED NOT NULL DEFAULT 0,             -- newest alert (activity_logs id) this user has seen
     created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
@@ -51,6 +52,7 @@ CREATE TABLE activity_logs (
     user_id    INT UNSIGNED NULL,                       -- NULL = done automatically by NetTrack
     device_id  INT UNSIGNED NULL,
     action     VARCHAR(20)  NOT NULL,                   -- added, updated, deleted, online, offline, maintenance
+                                                        -- (online/offline with no user = an alert, see backend/src/activity.php)
     message    VARCHAR(255) NOT NULL,
     created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_activity_created (created_at),

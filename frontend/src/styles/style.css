@@ -311,6 +311,43 @@ a {
     font-size: 11px;
 }
 
+/* Alerts bell, with the number of new alerts in a red circle */
+
+.bell {
+    position: relative;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    color: var(--text);
+}
+
+.bell:hover {
+    background: rgba(255, 255, 255, .6);
+}
+
+.bell > .icon {
+    width: 21px;
+    height: 21px;
+}
+
+.bell-count {
+    position: absolute;
+    top: 3px;
+    right: 1px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border: 2px solid var(--bg);
+    border-radius: 999px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+}
+
 .avatar {
     display: grid;
     place-items: center;
@@ -869,6 +906,7 @@ a.page-link:hover {
 
 .modal-icon-view { background: var(--online-soft); color: var(--online-text); }
 .modal-icon-delete { background: var(--offline-soft); color: var(--danger); }
+.modal-icon-alert { background: var(--maintenance-soft); color: var(--maintenance-text); }
 
 .modal h2 {
     font-size: 22px;
@@ -1168,6 +1206,37 @@ a.page-link:hover {
 
 .empty-small {
     color: var(--text-muted);
+}
+
+/* The alerts popup: the same list as Recent Activity, and each alert links to its device */
+
+.alerts {
+    gap: 4px;
+    margin-top: 20px;
+    max-height: min(420px, 55vh);
+    overflow-y: auto;
+}
+
+.alerts li {
+    display: block;
+}
+
+.alert-row {
+    display: grid;
+    grid-template-columns: 8px 1fr;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.alerts .is-new .alert-row {
+    background: var(--surface-muted);
+}
+
+.alerts a.alert-row:hover {
+    background: var(--row-hover);
 }
 
 /* ---------- Reports ---------- */

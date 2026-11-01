@@ -1,5 +1,5 @@
-// What every signed-in page shares: the sidebar, the account chip in the page header and the
-// account popup. Each page's script starts with:
+// What every signed-in page shares: the sidebar, the alerts bell and account chip in the page
+// header, and the account popup. Each page's script starts with:
 //
 //   const user = await startPage('devices', loadDevices);
 //
@@ -12,6 +12,7 @@ import { icon, logo, renderIcons } from './icons.js';
 import { startModals } from './modal.js';
 import { startMenus } from './menu.js';
 import { startPasswordToggles } from './form.js';
+import { renderAlerts } from './alerts.js';
 import { flash, showFlash, showToast } from './toast.js';
 import { requireUser, signOut } from '../auth/session.js';
 import { onUserChange, rememberedUser } from '../context/user.js';
@@ -32,6 +33,7 @@ export async function startPage(activeNav, load = async () => {}) {
 
     renderSidebar(activeNav);
     renderAccount();
+    const alerts = renderAlerts();
     const remembered = rememberedUser();
     if (remembered) showUser(remembered);
 
@@ -51,6 +53,7 @@ export async function startPage(activeNav, load = async () => {}) {
     showUser(user);
     onUserChange((changed) => changed && showUser(changed));
     showFlash();
+    alerts.start();
     if (loadError) showToast(loadError.message, 'error');
     return user;
 }

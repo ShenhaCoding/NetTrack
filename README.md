@@ -22,12 +22,12 @@ NetTrack/
 │   │   └── settings.html      About, Accounts, Credits (settings.html?tab=accounts)
 │   └── src/                   JavaScript modules, styles and images
 │       ├── pages/             one script per page (login.js, devices.js, …)
-│       ├── components/        shared pieces: layout (sidebar, header, account popup), icons,
+│       ├── components/        shared pieces: layout (sidebar, header, account popup), alerts bell, icons,
 │       │                      popups, ⋯ menu, messages, cards, charts, page links, form helpers
 │       ├── services/api.js    talks to backend/api/
 │       ├── auth/session.js    sign in, sign out, "who is signed in?"
 │       ├── context/user.js    the signed-in user, shared by the whole page
-│       ├── hooks/live-status.js  refreshes numbers and statuses every 30 seconds
+│       ├── hooks/             live-status.js and alerts.js: ask the server again every 30 seconds
 │       ├── validation/        form checks (device.js, account.js), same rules as the backend
 │       ├── routes/index.js    links to every page
 │       ├── utils/html.js      builds HTML safely (escapes text from the database)
@@ -39,7 +39,8 @@ NetTrack/
 │   │   ├── devices.php        list, view, add, edit, delete devices
 │   │   ├── status.php         live numbers + automatic ping checks
 │   │   ├── reports.php        data for the Reports page
-│   │   └── account.php        save profile, change password
+│   │   ├── account.php        save profile, change password
+│   │   └── alerts.php         alerts for the bell in the page header
 │   ├── src/                   PHP code the API uses (database, login, devices, activity, history, ping checks)
 │   ├── config/config.php      app settings (ping timing, ports to try)
 │   └── scripts/
@@ -86,6 +87,8 @@ Every page loads its script as an ES module (`<script type="module">`). The scri
 | `GET status.php?ids=1,2` | counts, recent activity and the status of devices 1 and 2 (`&ping=0` skips the ping checks) |
 | `GET reports.php` | the last 7 days and the counts by type |
 | `POST account.php?action=profile` / `?action=password` | Settings → Accounts |
+| `GET alerts.php` | the latest alerts and how many this user hasn't seen |
+| `POST alerts.php?action=seen` | the alerts popup was opened: mark them as seen |
 
 When a form has mistakes the answer is `422` with a message per field: `{"error": "...", "errors": {"ip_address": "..."}}`.
 Changes (`POST`, `PUT`, `DELETE`) must be sent as JSON. Together with the `SameSite=Lax` session cookie, this stops
@@ -169,11 +172,22 @@ Click a device on the **Devices** page to see:
 Uptime = time online ÷ (time online + time offline). **Maintenance** is planned, so that time isn't counted.
 A device's history starts the day it's added. Devices from before this feature start on the day the database was updated.
 
+## Alerts
+
+When the ping checks find that an automatic device **went offline** or **is back online**, every signed-in page shows it:
+
+- a message in the top right corner (red for offline, green for back online)
+- a red number on the **bell** in the page header, and the same number in the browser tab title: "(2) Dashboard · NetTrack"
+- the bell opens the latest alerts; click one to find that device. Opening it marks the alerts as seen (for your account)
+
+Pages check for new alerts every 30 seconds. Changes someone makes by hand aren't alerts, and neither is a device's
+first ping check right after it's added (the save message already tells you).
+
 ## Database tables
 
 | Table | What it stores |
 |---|---|
-| `users` | Accounts that can sign in |
+| `users` | Accounts that can sign in, and the newest alert each one has seen |
 | `devices` | Every device: name, type, IP, MAC, location, manufacturer, notes, status, ping setting |
 | `activity_logs` | Every add / edit / delete / status change, for **Recent Activity** |
 | `status_changes` | Every status change of every device, for the history and uptime in the **View** popup |

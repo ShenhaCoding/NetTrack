@@ -10,7 +10,7 @@
 // Returns the new status, or null if the device isn't set to automatic.
 function check_device_now(int $id): ?string
 {
-    $stmt = db()->prepare("SELECT id, name, ip_address, status FROM devices
+    $stmt = db()->prepare("SELECT id, name, ip_address, status, last_checked_at FROM devices
                            WHERE id = ? AND auto_check = 1 AND status <> 'maintenance'");
     $stmt->execute([$id]);
     $device = $stmt->fetch();
@@ -26,7 +26,7 @@ function check_device_now(int $id): ?string
 function run_status_checks(): int
 {
     $due = max(5, (int) config('monitor')['interval_seconds'] - 5);
-    $devices = db()->query("SELECT id, name, ip_address, status FROM devices
+    $devices = db()->query("SELECT id, name, ip_address, status, last_checked_at FROM devices
                             WHERE auto_check = 1 AND status <> 'maintenance'
                               AND (last_checked_at IS NULL OR last_checked_at <= NOW() - INTERVAL $due SECOND)")
         ->fetchAll();
@@ -58,8 +58,13 @@ function check_devices(array $devices): void
 
         if ($update->rowCount() && $status !== $device['status']) {
             record_status_change((int) $device['id'], $status);
-            $message = $device['name'] . ($status === 'online' ? ' is online' : ' went offline');
-            log_activity(null, $status, $message, (int) $device['id']);
+
+            // A device's first check only finds out its status (the save message shows it).
+            // After that, a change is an alert: the bell in the page header shows it.
+            if ($device['last_checked_at'] !== null) {
+                $message = $device['name'] . ($status === 'online' ? ' is back online' : ' went offline');
+                log_activity(null, $status, $message, (int) $device['id']);
+            }
         }
     }
 }

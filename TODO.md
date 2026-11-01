@@ -26,7 +26,8 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 
 - [x] 🔴 **Per-device history and uptime %.** Every status change is saved in `status_changes`. The View popup shows "Online for 3 hrs", the 7-day uptime with a timeline, and the latest changes.
 - [ ] 🟡 **Uptime in more places:** an Uptime column on the Devices list, and a "least reliable devices" list on Reports.
-- [ ] 🟡 **Offline alerts.** Show a toast and a red badge when a device goes offline while someone is looking. Later, send an email too.
+- [x] 🟡 **Offline alerts.** A toast on every page, a red count on the bell in the header (and in the tab title), and an alerts popup.
+- [ ] 🟡 **Email alerts** when a device goes offline, for when nobody has NetTrack open.
 - [ ] 🔴 **More than one user.** An Accounts page to add, edit and remove users, and make the Role field mean something (for example, an admin can change devices and a viewer can only look).
 - [ ] 🟡 **Login protection.** Lock the login for a few minutes after 5 wrong passwords, make the admin change `admin123` on first login, and sign out automatically after 30 minutes of no activity.
 
@@ -52,6 +53,6 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 
 1. **Test** with real devices first, so you know what really happens on your network.
 2. ~~The quick fixes: restart policy, cache header, XAMPP clean-up, Phone/Laptop types and the port check.~~ Done.
-3. ~~History and uptime %~~ (done), then **offline alerts**, since they're what make it a monitoring system.
+3. ~~History and uptime %, then offline alerts~~ Done.
 4. **Users and login protection.**
 5. Everything else, as time allows.
