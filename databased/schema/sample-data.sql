@@ -2,12 +2,14 @@
 --  NetTrack sample data (optional)
 --
 --  Import this after schema.sql to fill NetTrack with 96 demo
---  devices, recent activity and a week of status history.
+--  devices, recent activity, a week of status counts and
+--  each device's status history.
 --  It replaces any devices you already have.
 -- ============================================================
 
 USE nettrack;
 
+DELETE FROM status_changes;
 DELETE FROM activity_logs;
 DELETE FROM status_snapshots;
 DELETE FROM devices;
@@ -118,6 +120,26 @@ INSERT INTO activity_logs (user_id, device_id, action, message, created_at) VALU
     (1, (SELECT id FROM devices WHERE name = 'Server SV-01'),       'maintenance', 'Server SV-01 marked maintenance',    NOW() - INTERVAL 3 HOUR),
     (1, (SELECT id FROM devices WHERE name = 'Printer PR-03'),      'offline',     'Printer PR-03 marked offline',       NOW() - INTERVAL 6 HOUR),
     (1, (SELECT id FROM devices WHERE name = 'Switch SW-04'),       'updated',     'Switch SW-04 updated',               NOW() - INTERVAL 1 DAY);
+
+-- Status history: each device has had its current status since the day it was added...
+INSERT INTO status_changes (device_id, status, changed_at)
+SELECT id, status, created_at FROM devices;
+
+-- ...except these, which changed during the last week (matches the activity above)
+UPDATE status_changes s JOIN devices d ON d.id = s.device_id
+SET s.status = IF(d.name = 'Access Point AP-24', 'offline', 'online')
+WHERE d.name IN ('Printer PR-03', 'Server SV-01', 'Access Point AP-24');
+
+INSERT INTO status_changes (device_id, status, changed_at) VALUES
+    ((SELECT id FROM devices WHERE name = 'Core Router R-01'),   'offline',     NOW() - INTERVAL 2 DAY),
+    ((SELECT id FROM devices WHERE name = 'Core Router R-01'),   'online',      NOW() - INTERVAL 2 DAY + INTERVAL 25 MINUTE),
+    ((SELECT id FROM devices WHERE name = 'Switch SW-01'),       'offline',     NOW() - INTERVAL 4 DAY),
+    ((SELECT id FROM devices WHERE name = 'Switch SW-01'),       'online',      NOW() - INTERVAL 4 DAY + INTERVAL 70 MINUTE),
+    ((SELECT id FROM devices WHERE name = 'Switch SW-01'),       'offline',     NOW() - INTERVAL 1 DAY),
+    ((SELECT id FROM devices WHERE name = 'Switch SW-01'),       'online',      NOW() - INTERVAL 1 DAY + INTERVAL 10 MINUTE),
+    ((SELECT id FROM devices WHERE name = 'Printer PR-03'),      'offline',     NOW() - INTERVAL 6 HOUR),
+    ((SELECT id FROM devices WHERE name = 'Server SV-01'),       'maintenance', NOW() - INTERVAL 3 HOUR),
+    ((SELECT id FROM devices WHERE name = 'Access Point AP-24'), 'online',      NOW() - INTERVAL 12 MINUTE);
 
 -- Online devices for the past 6 days (today is saved automatically)
 INSERT INTO status_snapshots (snapshot_date, total, online, offline, maintenance) VALUES

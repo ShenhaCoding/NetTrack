@@ -79,3 +79,35 @@ function time_ago(?string $datetime): string
     }
     return 'Just now';
 }
+
+// A point in time: "Today, 2:14 PM", "Yesterday, 9:05 AM" or "Oct 26, 2:14 PM".
+function when_label(int $timestamp): string
+{
+    $day = match (date('Y-m-d', $timestamp)) {
+        date('Y-m-d') => 'Today',
+        date('Y-m-d', strtotime('-1 day')) => 'Yesterday',
+        default => date(date('Y', $timestamp) === date('Y') ? 'M j' : 'M j, Y', $timestamp),
+    };
+    return $day . ', ' . date('g:i A', $timestamp);
+}
+
+// How long something lasted: "less than a minute", "25 mins", "3 hrs 12 mins", "2 days 4 hrs".
+function duration_label(int $seconds): string
+{
+    if ($seconds < 60) {
+        return 'less than a minute';
+    }
+    $days = intdiv($seconds, 86400);
+    $hours = intdiv($seconds % 86400, 3600);
+    $minutes = intdiv($seconds % 3600, 60);
+    // The two biggest units: "2 days 4 hrs", "3 hrs 12 mins"
+    $parts = $days ? [[$days, 'day'], [$hours, 'hr']] : [[$hours, 'hr'], [$minutes, 'min']];
+
+    $labels = [];
+    foreach ($parts as [$n, $unit]) {
+        if ($n) {
+            $labels[] = $n . ' ' . $unit . ($n > 1 ? 's' : '');
+        }
+    }
+    return implode(' ', $labels);
+}

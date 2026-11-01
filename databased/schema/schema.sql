@@ -10,6 +10,7 @@
 CREATE DATABASE IF NOT EXISTS nettrack CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE nettrack;
 
+DROP TABLE IF EXISTS status_changes;
 DROP TABLE IF EXISTS activity_logs;
 DROP TABLE IF EXISTS status_snapshots;
 DROP TABLE IF EXISTS devices;
@@ -55,6 +56,18 @@ CREATE TABLE activity_logs (
     INDEX idx_activity_created (created_at),
     CONSTRAINT fk_activity_user   FOREIGN KEY (user_id)   REFERENCES users (id)   ON DELETE SET NULL,
     CONSTRAINT fk_activity_device FOREIGN KEY (device_id) REFERENCES devices (id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- Every status change of every device: "Online for 3 hrs", the uptime % and the
+-- latest changes in the View popup. Each row is the status the device changed TO.
+-- (An existing database gets this table from databased/migrations/001-status-history.sql.)
+CREATE TABLE status_changes (
+    id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    device_id  INT UNSIGNED NOT NULL,
+    status     ENUM('online', 'offline', 'maintenance') NOT NULL,
+    changed_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_status_changes_device (device_id, changed_at),
+    CONSTRAINT fk_status_change_device FOREIGN KEY (device_id) REFERENCES devices (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Device counts for each day, used by the "Device status over time" chart

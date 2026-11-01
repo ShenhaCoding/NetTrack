@@ -57,6 +57,7 @@ function check_devices(array $devices): void
         $update->execute([$status, $device['id']]);
 
         if ($update->rowCount() && $status !== $device['status']) {
+            record_status_change((int) $device['id'], $status);
             $message = $device['name'] . ($status === 'online' ? ' is online' : ' went offline');
             log_activity(null, $status, $message, (int) $device['id']);
         }

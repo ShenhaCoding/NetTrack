@@ -2,7 +2,7 @@
 // Devices: list, view, add, edit and delete. Used by the Devices and Add/Edit Device pages.
 //
 //   GET    devices.php?q=&status=&type=&page=  -> {devices, total, page, pages, from, to, counts}
-//   GET    devices.php?id=5                    -> {device}
+//   GET    devices.php?id=5                    -> {device, history}   (history: see backend/src/history.php)
 //   POST   devices.php            {name, ...}  -> {device, pinged, message}   (adds a device)
 //   PUT    devices.php?id=5       {name, ...}  -> {device, pinged, message}   (updates it)
 //   DELETE devices.php?id=5                    -> {message}
@@ -49,10 +49,12 @@ function save_from_request(array $user, ?array $device): never
     if ($pinged) {
         $message .= ' Ping check: ' . DEVICE_STATUSES[$pinged] . '.';
     }
+    $saved = find_device($savedId);
+    record_status_change($savedId, $saved['status']);
     record_snapshot();
 
     json_response([
-        'device'  => device_to_array(find_device($savedId)),
+        'device'  => device_to_array($saved),
         'pinged'  => $pinged,
         'message' => $message,
     ], $device ? 200 : 201);
@@ -61,7 +63,8 @@ function save_from_request(array $user, ?array $device): never
 switch (request_method()) {
     case 'GET':
         if ($id !== null) {
-            json_response(['device' => device_to_array(device_from_query($id))]);
+            $device = device_from_query($id);
+            json_response(['device' => device_to_array($device), 'history' => device_history($device['id'])]);
         }
 
         $filters = [

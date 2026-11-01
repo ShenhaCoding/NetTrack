@@ -16,6 +16,7 @@ require __DIR__ . '/db.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/devices.php';
 require __DIR__ . '/activity.php';
+require __DIR__ . '/history.php';
 require __DIR__ . '/monitor.php';
 
 if (PHP_SAPI !== 'cli') {

@@ -5,6 +5,7 @@
 import { startPage } from '../components/layout.js';
 import { statCards } from '../components/stat-cards.js';
 import { pagination } from '../components/pagination.js';
+import { statusHistory } from '../components/status-history.js';
 import { closeMenu } from '../components/menu.js';
 import { setBusy } from '../components/form.js';
 import { showToast } from '../components/toast.js';
@@ -30,6 +31,7 @@ const viewModal = document.getElementById('view-modal');
 const deleteModal = document.getElementById('delete-modal');
 const deleteForm = deleteModal.querySelector('[data-delete-form]');
 const cards = statCards(document.querySelector('[data-stat-cards]'));
+const history = statusHistory(viewModal.querySelector('[data-status-history]'));
 
 filters.status.append(...Object.entries(DEVICE_STATUSES).map(([value, label]) => new Option(label, value)));
 filters.type.append(...DEVICE_TYPES.map((type) => new Option(type, type)));
@@ -37,6 +39,7 @@ filters.type.append(...DEVICE_TYPES.map((type) => new Option(type, type)));
 let query = readQuery();
 let devices = new Map(); // id -> device on this page, for the popups and live updates
 let loads = 0;
+let views = 0;
 let deleting = null;
 
 function readQuery() {
@@ -188,8 +191,24 @@ rows.addEventListener('click', (event) => {
         // "View" in the menu, or a click anywhere else on the row
         fillDetails(viewModal, device);
         viewModal.showModal();
+        showHistory(device.id);
     }
 });
+
+// The history comes from the server when the popup opens. The details are filled in again
+// too, in case the status changed since the list was loaded.
+async function showHistory(id) {
+    const ticket = ++views;
+    history.loading();
+    try {
+        const data = await api.get('devices.php', { id });
+        if (ticket !== views) return; // another device was opened meanwhile
+        fillDetails(viewModal, data.device);
+        history.show(data.history);
+    } catch (error) {
+        if (ticket === views) history.error(error.message);
+    }
+}
 
 // Fill every [data-field="..."] in the popup with the device's details.
 function fillDetails(modal, device) {

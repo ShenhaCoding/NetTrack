@@ -26,10 +26,11 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # Pings automatic devices every minute, even when nobody has NetTrack open
+  # Brings the database up to date (databased/migrations), then pings automatic
+  # devices every minute, even when nobody has NetTrack open
   monitor:
     build: ./docker
-    command: php backend/scripts/check-status.php --watch
+    command: sh -c "php backend/scripts/migrate.php && exec php backend/scripts/check-status.php --watch"
     working_dir: /var/www/html
     volumes:
       - .:/var/www/html

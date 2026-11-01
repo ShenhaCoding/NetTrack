@@ -93,23 +93,31 @@
     </main>
 </div>
 
-<dialog class="modal" id="view-modal" aria-labelledby="view-title">
+<dialog class="modal modal-wide" id="view-modal" aria-labelledby="view-title">
     <button class="icon-btn modal-close" type="button" data-close-modal aria-label="Close"><span data-icon="x"></span></button>
     <div class="modal-icon modal-icon-view"><span data-icon="eye"></span></div>
     <h2 id="view-title">View Device</h2>
-    <dl class="details">
-        <dt>Device</dt><dd data-field="name"></dd>
-        <dt>Type</dt><dd data-field="type"></dd>
-        <dt>IP address</dt><dd data-field="ip_address"></dd>
-        <dt>MAC address</dt><dd data-field="mac_address"></dd>
-        <dt>Location</dt><dd data-field="location"></dd>
-        <dt>Status</dt><dd><span data-field="status"></span></dd>
-        <dt>Status check</dt><dd data-field="monitoring"></dd>
-        <dt>Last checked</dt><dd data-field="last_checked"></dd>
-        <dt>Manufacturer</dt><dd data-field="manufacturer"></dd>
-        <dt>Notes</dt><dd data-field="notes"></dd>
-        <dt>Added</dt><dd data-field="added"></dd>
-    </dl>
+    <div class="view-grid">
+        <dl class="details">
+            <dt>Device</dt><dd data-field="name"></dd>
+            <dt>Type</dt><dd data-field="type"></dd>
+            <dt>IP address</dt><dd data-field="ip_address"></dd>
+            <dt>MAC address</dt><dd data-field="mac_address"></dd>
+            <dt>Location</dt><dd data-field="location"></dd>
+            <dt>Status</dt><dd><span data-field="status"></span></dd>
+            <dt>Status check</dt><dd data-field="monitoring"></dd>
+            <dt>Last checked</dt><dd data-field="last_checked"></dd>
+            <dt>Manufacturer</dt><dd data-field="manufacturer"></dd>
+            <dt>Notes</dt><dd data-field="notes"></dd>
+            <dt>Added</dt><dd data-field="added"></dd>
+        </dl>
+
+        <!-- Filled by src/components/status-history.js when the popup opens -->
+        <section class="history" aria-labelledby="history-title">
+            <h3 id="history-title">Status history</h3>
+            <div data-status-history></div>
+        </section>
+    </div>
     <div class="modal-actions">
         <button class="btn btn-secondary" type="button" data-close-modal>Close</button>
         <a class="btn btn-primary" href="device-form.html" data-field="edit_url"><span data-icon="edit"></span>Edit device</a>

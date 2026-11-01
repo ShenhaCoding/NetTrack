@@ -40,12 +40,16 @@ NetTrack/
 │   │   ├── status.php         live numbers + automatic ping checks
 │   │   ├── reports.php        data for the Reports page
 │   │   └── account.php        save profile, change password
-│   ├── src/                   PHP code the API uses (database, login, devices, activity, ping checks)
+│   ├── src/                   PHP code the API uses (database, login, devices, activity, history, ping checks)
 │   ├── config/config.php      app settings (ping timing, ports to try)
-│   └── scripts/check-status.php  the ping checks the monitor container runs every minute
-├── databased/schema/
-│   ├── schema.sql             creates the database and tables (import first)
-│   └── sample-data.sql        96 demo devices (optional)
+│   └── scripts/
+│       ├── check-status.php   the ping checks the monitor container runs every minute
+│       └── migrate.php        brings an existing database up to date
+├── databased/
+│   ├── schema/
+│   │   ├── schema.sql         creates the database and tables (a new database)
+│   │   └── sample-data.sql    96 demo devices with history (optional)
+│   └── migrations/            changes for databases made before them (run by migrate.php)
 ├── docker/                    Dockerfile + Apache settings
 ├── docker-compose.yml         runs everything in Docker with one command
 └── index.html                 sends you to frontend/public/login.html
@@ -77,7 +81,7 @@ Every page loads its script as an ES module (`<script type="module">`). The scri
 | `GET auth.php` | the signed-in user, or `401` (the page then goes to the login page) |
 | `POST auth.php?action=login` / `?action=logout` | sign in / sign out |
 | `GET devices.php?q=&status=&type=&page=` | one page of the device list, with the counts |
-| `GET devices.php?id=5` | one device |
+| `GET devices.php?id=5` | one device, with its status history and uptime |
 | `POST devices.php`, `PUT devices.php?id=5`, `DELETE devices.php?id=5` | add, update, delete |
 | `GET status.php?ids=1,2` | counts, recent activity and the status of devices 1 and 2 (`&ping=0` skips the ping checks) |
 | `GET reports.php` | the last 7 days and the counts by type |
@@ -153,6 +157,18 @@ Good to know:
 - Each device is pinged twice, so one lost packet doesn't mark it Offline.
 - The sample device **NetTrack Host (this PC)** points to `127.0.0.1`, so you can see automatic checks working right away.
 
+## Status history and uptime
+
+Every status change is saved, whether it came from a ping check or from someone editing the device.
+Click a device on the **Devices** page to see:
+
+- how long it has had its current status ("Online for 3 hrs, since Today, 11:02 AM")
+- its **uptime** over the last 7 days, with a colored timeline (point at a part to see when and for how long)
+- its latest status changes and how long each one lasted
+
+Uptime = time online ÷ (time online + time offline). **Maintenance** is planned, so that time isn't counted.
+A device's history starts the day it's added. Devices from before this feature start on the day the database was updated.
+
 ## Database tables
 
 | Table | What it stores |
@@ -160,7 +176,18 @@ Good to know:
 | `users` | Accounts that can sign in |
 | `devices` | Every device: name, type, IP, MAC, location, manufacturer, notes, status, ping setting |
 | `activity_logs` | Every add / edit / delete / status change, for **Recent Activity** |
+| `status_changes` | Every status change of every device, for the history and uptime in the **View** popup |
 | `status_snapshots` | Device counts for each day, for the **Device status over time** chart |
+
+### Updating the database
+
+When new code needs a database change, it comes as a file in `databased/migrations/`. The `monitor` container
+runs them every time it starts, so after pulling new code `docker compose up -d` is enough.
+To run them by hand: `docker compose exec app php backend/scripts/migrate.php`.
+
+Adding a table or column? Put it in `databased/schema/schema.sql` (for new databases) **and** in a new numbered
+file in `databased/migrations/` (for existing ones). Write it so it's safe to run twice:
+`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`.
 
 ## Troubleshooting
 
