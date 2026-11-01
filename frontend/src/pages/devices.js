@@ -31,7 +31,8 @@ const viewModal = document.getElementById('view-modal');
 const deleteModal = document.getElementById('delete-modal');
 const deleteForm = deleteModal.querySelector('[data-delete-form]');
 const cards = statCards(document.querySelector('[data-stat-cards]'));
-const history = statusHistory(viewModal.querySelector('[data-status-history]'));
+// Not called "history": that would hide the browser's history (pushState) used by the search
+const historyPanel = statusHistory(viewModal.querySelector('[data-status-history]'));
 
 filters.status.append(...Object.entries(DEVICE_STATUSES).map(([value, label]) => new Option(label, value)));
 filters.type.append(...DEVICE_TYPES.map((type) => new Option(type, type)));
@@ -199,14 +200,14 @@ rows.addEventListener('click', (event) => {
 // too, in case the status changed since the list was loaded.
 async function showHistory(id) {
     const ticket = ++views;
-    history.loading();
+    historyPanel.loading();
     try {
         const data = await api.get('devices.php', { id });
         if (ticket !== views) return; // another device was opened meanwhile
         fillDetails(viewModal, data.device);
-        history.show(data.history);
+        historyPanel.show(data.history);
     } catch (error) {
-        if (ticket === views) history.error(error.message);
+        if (ticket === views) historyPanel.error(error.message);
     }
 }
 

@@ -1,10 +1,12 @@
 // Status history in the View popup: how long the device has had its status, the uptime %
 // with a timeline of the last 7 days, and the latest changes.
 //
-//   const history = statusHistory(document.querySelector('[data-status-history]'));
-//   history.loading();
-//   history.show(data.history);              // from GET devices.php?id=5
-//   history.error('That device no longer exists.');
+//   const historyPanel = statusHistory(document.querySelector('[data-status-history]'));
+//   historyPanel.loading();
+//   historyPanel.show(data.history);         // from GET devices.php?id=5
+//   historyPanel.error('That device no longer exists.');
+//
+// (Don't name it "history": that hides the browser's window.history.)
 
 import { html, render } from '../utils/html.js';
 import { DEVICE_STATUSES } from '../validation/device.js';
