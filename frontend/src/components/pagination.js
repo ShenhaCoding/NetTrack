@@ -2,7 +2,7 @@
 //
 //   render(nav, pagination({ page: 5, pages: 10 }, (n) => `?page=${n}`));
 //
-// Each link has data-page="n", so a page can catch the click and load that page without reloading.
+// Each link has data-page="n", so the page can load it without reloading.
 
 import { html } from '../utils/html.js';
 import { icon } from './icons.js';

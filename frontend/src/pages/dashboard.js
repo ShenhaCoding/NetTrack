@@ -1,4 +1,4 @@
-// Dashboard: summary cards, the device status donut and recent activity.
+// Dashboard: summary cards, status chart and recent activity.
 
 import { startPage } from '../components/layout.js';
 import { statCards } from '../components/stat-cards.js';

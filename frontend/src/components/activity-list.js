@@ -1,4 +1,4 @@
-// "Recent Activity" on the dashboard: a colored dot, what happened, when and by whom.
+// Recent Activity on the dashboard: a colored dot, what happened, when and who.
 //
 //   const list = activityList(document.querySelector('[data-activity]'));
 //   list.update([{ action: 'added', message: 'Router added', time: 'Just now', by: 'Admin' }]);

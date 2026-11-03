@@ -1,5 +1,5 @@
 <?php
-// The Reports page: online devices over the last 7 days and device counts by type.
+// Data for the Reports page: online devices for the last 7 days, and devices per type.
 //
 //   GET reports.php -> {weekly: [{date, label, online}], types: [{type, count}], total}
 

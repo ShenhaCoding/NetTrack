@@ -1,5 +1,5 @@
-// Settings with four tabs: About, Accounts, Users and Credits (settings.html?tab=accounts).
-// Accounts saves your own profile and password through backend/api/account.php.
+// Settings page with four tabs: About, Accounts, Users and Credits (settings.html?tab=accounts).
+// Accounts = your own profile and password (backend/api/account.php).
 // Users (administrators only) is in settings-users.js.
 
 import { startPage } from '../components/layout.js';
@@ -56,7 +56,7 @@ document.querySelector('[data-filter-settings]').addEventListener('input', (even
 
 // ---- Accounts ----
 
-// Send a form to account.php: check it here first, then show the server's answer.
+// Send a form to account.php: check it here first, then show the answer.
 async function sendAccountForm(form, action, validate, onSaved) {
     const values = formValues(form);
     const errors = validate(values);
@@ -82,7 +82,7 @@ async function sendAccountForm(form, action, validate, onSaved) {
 profileForm.addEventListener('submit', (event) => {
     event.preventDefault();
     sendAccountForm(profileForm, 'profile', validateProfile, ({ user }) => {
-        setUser(user); // the header, the account popup and this page show the new name
+        setUser(user); // the header and this page show the new name
         fillForm(profileForm, { username: user.username, email: user.email });
     });
 });

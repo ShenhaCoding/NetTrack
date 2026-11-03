@@ -1,13 +1,12 @@
 <?php
-// Status history: every time a device's status changes, a row is saved in status_changes.
-// The View popup on the Devices page shows it: "Online for 3 hrs", the uptime % of the
-// last 7 days with a timeline, and the latest changes.
+// Status history: each status change is saved in status_changes.
+// The View popup shows it: time in the current status, 7-day uptime with a timeline,
+// and the latest changes.
 
 const UPTIME_DAYS = 7;
 
 // Save $status as the device's newest status, unless it already is.
-// Called after every save and every ping check, so a new automatic device that turns out
-// to be online gets one "Online" row, not "Offline" followed by "Online" a second later.
+// So a new device that's online gets one "Online" row, not "Offline" then "Online".
 function record_status_change(int $deviceId, string $status): void
 {
     $stmt = db()->prepare('SELECT status FROM status_changes WHERE device_id = ?
@@ -26,16 +25,16 @@ function device_history(int $deviceId): array
     $start = $now - UPTIME_DAYS * 86400;
     $periods = status_periods($deviceId, $start, $now);
 
-    // Uptime = time online / (time online + time offline). Maintenance is planned, so it doesn't count.
+    // Uptime = online time / (online + offline time). Maintenance doesn't count.
     $seconds = ['online' => 0, 'offline' => 0, 'maintenance' => 0];
     foreach ($periods as $period) {
         $seconds[$period['status']] += $period['to'] - $period['from'];
     }
     $counted = $seconds['online'] + $seconds['offline'];
-    // Rounded down, so a short outage shows as 99.9%, never as 100%
+    // Rounded down, so a short outage shows 99.9%, not 100%
     $uptime = $counted ? floor($seconds['online'] / $counted * 1000) / 10 : null;
 
-    // The timeline: one colored part per period, grey where there's no history yet
+    // Timeline: one colored part per period, grey where there's no history yet
     $tracked = $periods ? $periods[0]['from'] : $now;
     $timeline = [];
     if ($tracked > $start) {
@@ -59,12 +58,12 @@ function device_history(int $deviceId): array
     ];
 }
 
-// The device's statuses between $start and $end: [['status', 'from', 'to'], ...] (timestamps).
+// The device's statuses between $start and $end: [['status', 'from', 'to'], ...].
 function status_periods(int $deviceId, int $start, int $end): array
 {
     $from = date('Y-m-d H:i:s', $start);
 
-    // The status it had when $start came, then every change after that
+    // The status at $start, then every change after that
     $before = db()->prepare('SELECT status, changed_at FROM status_changes
                              WHERE device_id = ? AND changed_at < ?
                              ORDER BY changed_at DESC, id DESC LIMIT 1');
@@ -98,7 +97,7 @@ function timeline_part(string $status, int $from, int $to, int $total): array
     ];
 }
 
-// The newest changes first, each with how long that status lasted.
+// Newest changes first, each with how long it lasted.
 function latest_changes(int $deviceId, int $limit, int $now): array
 {
     $stmt = db()->prepare('SELECT status, changed_at FROM status_changes WHERE device_id = ?
@@ -106,7 +105,7 @@ function latest_changes(int $deviceId, int $limit, int $now): array
     $stmt->execute([$deviceId]);
 
     $changes = [];
-    $until = $now; // a status lasts until the next (newer) change
+    $until = $now; // a status lasts until the next change
     foreach ($stmt->fetchAll() as $row) {
         $at = strtotime($row['changed_at']);
         $changes[] = [

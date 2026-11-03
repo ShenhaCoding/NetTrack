@@ -1,5 +1,5 @@
-// Every page of NetTrack. The links are worked out from where this file is, so they keep
-// working if NetTrack is ever served from a sub-folder (e.g. http://server/NetTrack/).
+// Links to every NetTrack page, worked out from where this file is,
+// so they still work if NetTrack is served from a sub-folder.
 
 const page = (file) => new URL(`../../public/${file}`, import.meta.url).pathname;
 

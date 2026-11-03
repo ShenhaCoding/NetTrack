@@ -1,9 +1,6 @@
 <?php
-// Runs the automatic status check from the command line, so devices are
-// checked even when nobody has NetTrack open in a browser.
-//
-// The monitor container in docker-compose.yml keeps it running with --watch
-// (checks every minute), so you don't need to start it yourself.
+// Pings the automatic devices from the command line.
+// The monitor container runs it with --watch (every minute), so you don't have to.
 //
 // See what it does:   docker compose logs -f monitor
 // Check once by hand: docker compose exec app php backend/scripts/check-status.php

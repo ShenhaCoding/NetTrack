@@ -1,4 +1,4 @@
--- Adds the status history (status_changes) to a database made before November 2026.
+-- Adds the status history table (status_changes) to older databases.
 -- Safe to run more than once. backend/scripts/migrate.php runs it for you.
 
 CREATE TABLE IF NOT EXISTS status_changes (
@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS status_changes (
     CONSTRAINT fk_status_change_device FOREIGN KEY (device_id) REFERENCES devices (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- The history starts now: every device that has none yet gets its current status
+-- The history starts now: each device without history gets its current status
 INSERT INTO status_changes (device_id, status, changed_at)
 SELECT d.id, d.status, NOW()
 FROM devices d

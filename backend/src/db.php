@@ -27,7 +27,7 @@ function db(): PDO
         json_error($message, 500);
     }
 
-    // Use the same clock as PHP so times like "2 mins ago" are right.
+    // Use PHP's clock, so times like "2 mins ago" are right.
     $pdo->exec("SET time_zone = '" . date('P') . "'");
 
     return $pdo;

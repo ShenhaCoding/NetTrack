@@ -3,12 +3,12 @@
 //   <button data-menu-toggle aria-expanded="false">⋯</button>
 //   <div class="menu" role="menu" hidden> ...buttons and links... </div>
 //
-// The menu is placed with position: fixed so the table's scroll area can't cut it off.
+// Uses position: fixed, so the table's scroll area can't cut it off.
 
 let openMenu = null;
 let started = false;
 
-// Close the open menu, e.g. before the table is drawn again.
+// Close the open menu (e.g. before the table is drawn again).
 export function closeMenu() {
     if (!openMenu) return;
     openMenu.hidden = true;

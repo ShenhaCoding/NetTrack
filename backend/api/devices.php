@@ -1,21 +1,21 @@
 <?php
-// Devices: list, view, add, edit and delete. Used by the Devices and Add/Edit Device pages.
+// Devices: list, view, add, edit and delete.
 //
 //   GET    devices.php?q=&status=&type=&page=  -> {devices, total, page, pages, from, to, counts}
-//   GET    devices.php?id=5                    -> {device, history}   (history: see backend/src/history.php)
+//   GET    devices.php?id=5                    -> {device, history}
 //   POST   devices.php            {name, ...}  -> {device, pinged, message}   (adds a device)
 //   PUT    devices.php?id=5       {name, ...}  -> {device, pinged, message}   (updates it)
 //   DELETE devices.php?id=5                    -> {message}
 //
-// When the form has mistakes the answer is 422: {"error": "...", "errors": {"ip_address": "..."}}.
+// Form mistakes return 422 with a message per field.
 
 require __DIR__ . '/../src/bootstrap.php';
-// Everyone may look; only Administrators may add, change or delete (Viewers get 403)
+// Anyone signed in can look; only Administrators can make changes (Viewers get 403)
 $user = in_array(request_method(), ['POST', 'PUT', 'DELETE'], true) ? require_admin() : require_user();
 
 $id = isset($_GET['id']) ? (int) $_GET['id'] : null;
 
-// The device from ?id=, or a 404 answer when it doesn't exist (any more).
+// Get the device from ?id=, or answer 404 if it's gone.
 function device_from_query(?int $id): array
 {
     $device = $id ? find_device($id) : null;
@@ -25,7 +25,7 @@ function device_from_query(?int $id): array
     return $device;
 }
 
-// Add a new device ($device = null) or update $device from the JSON the form sent.
+// Add a device ($device = null) or update it with the sent JSON.
 function save_from_request(array $user, ?array $device): never
 {
     [$values, $errors] = validate_device(request_data(), $device);
@@ -44,7 +44,7 @@ function save_from_request(array $user, ?array $device): never
         log_activity($user['id'], 'updated', "{$values['name']} updated", $savedId);
     }
 
-    // Automatic devices are pinged right away, so the list shows the real status.
+    // Ping automatic devices right away so the list shows the real status.
     $message = "{$values['name']} saved.";
     $pinged = check_device_now($savedId);
     if ($pinged) {

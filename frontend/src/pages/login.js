@@ -44,6 +44,6 @@ form.addEventListener('submit', async (event) => {
 if (await findSignedInUser()) {
     goTo(routes.dashboard);
 } else {
-    const saved = takeFlash(); // e.g. "You have been logged out." or "You were signed out after 30 minutes..."
+    const saved = takeFlash(); // e.g. "You have been logged out."
     if (saved) showAlert(alertBox, saved.message, saved.type === 'error' ? 'error' : 'info');
 }

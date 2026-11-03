@@ -1,11 +1,10 @@
-// What every signed-in page shares: the sidebar, the alerts bell and account chip in the page
-// header, and the account popup. Each page's script starts with:
+// What every signed-in page shares: the sidebar, the header (alerts bell, account chip)
+// and the account popup. Each page's script starts with:
 //
 //   const user = await startPage('devices', loadDevices);
 //
-// startPage() draws the layout and shows the page straight away, with the name remembered from
-// the last page, so going to another page doesn't blank the screen. Then it checks that someone
-// is signed in (or goes to the login page) while the page loads its own data.
+// startPage() draws the layout at once with the remembered name (no blank screen),
+// then checks that someone is signed in while the page loads its data.
 
 import { html, render } from '../utils/html.js';
 import { icon, logo, renderIcons } from './icons.js';
@@ -50,7 +49,7 @@ export async function startPage(activeNav, load = async () => {}) {
         // e.g. the database is down: say so instead of an empty page
         document.body.classList.remove('is-checking');
         showStartError(error);
-        return new Promise(() => {}); // the rest of the page can't work without a user
+        return new Promise(() => {}); // the page can't work without a user
     }
 
     document.body.classList.remove('is-checking');
@@ -67,10 +66,9 @@ function showStartError(error) {
     render(main, html`<div class="alert" role="alert">${icon('alert')}${error.message}</div>`);
 }
 
-// The browser's Back and Forward buttons can show a page straight from memory (the back-forward
-// cache) without running it again, for example the dashboard after logging out. So the page is
-// hidden when it's left, and when it comes back that way it's only shown again once the server
-// says someone is still signed in. Otherwise api.js goes to the login page.
+// Back/Forward can show a page from the browser's memory without running it again
+// (e.g. the dashboard after logging out). So the page is hidden when you leave it,
+// and shown again only after the server says you're still signed in.
 function recheckWhenRestored() {
     window.addEventListener('pagehide', () => document.body.classList.add('is-checking'));
     window.addEventListener('pageshow', async (event) => {
@@ -82,7 +80,7 @@ function recheckWhenRestored() {
         try {
             await requireUser();
         } catch {
-            // the server can't be reached: show the page as it was
+            // server unreachable: show the page as it was
         }
         document.body.classList.remove('is-checking');
     });
@@ -167,8 +165,8 @@ function renderAccount() {
     });
 }
 
-// Every [data-user="name"] (or username, email, role, initial) on the page shows that detail.
-// A Viewer doesn't see the buttons marked data-admin-only (Add, Edit, Delete): see style.css.
+// Every [data-user="name"] (or username, email, role, initial) shows that detail.
+// Viewers don't see buttons marked data-admin-only (see style.css).
 function showUser(user) {
     document.body.classList.toggle('is-viewer', user.is_admin === false);
     document.querySelectorAll('[data-user]').forEach((element) => {

@@ -1,5 +1,5 @@
-// The four summary cards (Total / Online / Offline / Maintenance).
-// Each card links to the device list filtered by that status.
+// The four summary cards (Total / Online / Offline / Maintenance),
+// each linking to the device list filtered by that status.
 //
 //   const cards = statCards(document.querySelector('[data-stat-cards]'));
 //   cards.update({ total: 96, online: 80, offline: 10, maintenance: 6 });

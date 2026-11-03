@@ -1,13 +1,12 @@
 <?php
 // Automatic status checks: ping devices and save Online or Offline.
 //
-// Only devices whose Status is "Automatic (ping)" are checked.
-// Devices in Maintenance are always skipped.
-// A device that doesn't answer ping still counts as Online when one of its usual
-// ports accepts a connection (config 'monitor' => 'ports').
+// Only "Automatic (ping)" devices are checked; Maintenance is skipped.
+// No answer to ping? The device is still Online if one of its usual ports
+// accepts a connection (config 'monitor' => 'ports').
 
-// Ping the device that was just saved so its status is right away correct.
-// Returns the new status, or null if the device isn't set to automatic.
+// Ping a device right after it's saved, so its status is correct at once.
+// Returns the new status, or null if it isn't automatic.
 function check_device_now(int $id): ?string
 {
     $stmt = db()->prepare("SELECT id, name, ip_address, status, last_checked_at FROM devices
@@ -21,8 +20,8 @@ function check_device_now(int $id): ?string
     return find_device($id)['status'];
 }
 
-// Ping every automatic device that hasn't been checked in the last minute.
-// Returns how many devices were checked.
+// Ping every automatic device not checked in the last minute.
+// Returns how many were checked.
 function run_status_checks(): int
 {
     $due = max(5, (int) config('monitor')['interval_seconds'] - 5);
@@ -43,8 +42,8 @@ function check_devices(array $devices): void
     $ips = array_column($devices, 'ip_address', 'id');
     $replied = ping_many($ips);
 
-    // Windows PCs and many printers block ping. Before calling them Offline,
-    // see if one of their usual ports answers.
+    // Windows PCs and many printers block ping:
+    // try their usual ports before calling them Offline.
     foreach (open_port_many(array_diff_key($ips, array_filter($replied))) as $id => $open) {
         $replied[$id] = $open;
     }
@@ -59,8 +58,8 @@ function check_devices(array $devices): void
         if ($update->rowCount() && $status !== $device['status']) {
             record_status_change((int) $device['id'], $status);
 
-            // A device's first check only finds out its status (the save message shows it).
-            // After that, a change is an alert: the bell in the page header shows it.
+            // A device's first check only finds its status (the save message shows it).
+            // After that, a change is an alert for the bell.
             if ($device['last_checked_at'] !== null) {
                 $message = $device['name'] . ($status === 'online' ? ' is back online' : ' went offline');
                 log_activity(null, $status, $message, (int) $device['id']);
@@ -69,7 +68,7 @@ function check_devices(array $devices): void
     }
 }
 
-// Ping many IP addresses at the same time. Returns [key => true if it replied].
+// Ping many IP addresses at once. Returns [key => true if it replied].
 function ping_many(array $ips): array
 {
     $timeoutMs = (int) config('monitor')['timeout_ms'];
@@ -90,7 +89,7 @@ function ping_many(array $ips): array
         }
 
         foreach ($running as $key => [$process, $output]) {
-            // Every real reply contains "TTL=". "Destination host unreachable" doesn't.
+            // Every real reply has "TTL="; "host unreachable" doesn't.
             $replied[$key] = stripos(stream_get_contents($output), 'ttl=') !== false;
             fclose($output);
             proc_close($process);
@@ -99,7 +98,7 @@ function ping_many(array $ips): array
     return $replied;
 }
 
-// Two tries, so one lost packet doesn't mark a device Offline.
+// Two tries, so one lost packet doesn't mean Offline.
 function ping_command(string $ip, int $timeoutMs): array
 {
     if (PHP_OS_FAMILY === 'Windows') {
@@ -109,7 +108,7 @@ function ping_command(string $ip, int $timeoutMs): array
     return ['ping', '-c', '2', '-W', (string) max(1, (int) ceil($timeoutMs / 1000)), $ip];
 }
 
-// Try the usual ports of many IP addresses at the same time.
+// Try the usual ports of many IP addresses at once.
 // Returns [key => true if any port accepted the connection].
 function open_port_many(array $ips): array
 {
@@ -118,7 +117,7 @@ function open_port_many(array $ips): array
     $open = array_fill_keys(array_keys($ips), false);
 
     foreach (array_chunk($ips, 32, true) as $batch) {
-        // Start every connection now, then wait for all of them together
+        // Start every connection now, then wait for all of them
         $connecting = [];
         foreach ($batch as $key => $ip) {
             if (!filter_var($ip, FILTER_VALIDATE_IP)) {
@@ -141,8 +140,8 @@ function open_port_many(array $ips): array
             if (!@stream_select($read, $write, $except, 0, (int) ($left * 1_000_000))) {
                 break; // time is up
             }
-            // A socket turns "writable" when its connection attempt is over.
-            // It only worked if there is a device on the other end.
+            // A socket becomes "writable" when its connection attempt ends;
+            // it only worked if a device is on the other end.
             foreach ($connecting as $i => [$key, $socket]) {
                 if (in_array($socket, $write, true)) {
                     if (stream_socket_get_name($socket, true) !== false) {
@@ -162,7 +161,7 @@ function open_port_many(array $ips): array
 
 // ---- Status history for the Reports page ----
 
-// Save today's counts. Runs after every change, so each day keeps its latest numbers.
+// Save today's counts (runs after every change).
 function record_snapshot(): void
 {
     $c = status_counts();
@@ -174,7 +173,7 @@ function record_snapshot(): void
 }
 
 // Online devices for each of the last 7 days, oldest first.
-// Days with no saved numbers reuse the day before.
+// A day with no saved numbers uses the day before.
 function weekly_online(): array
 {
     record_snapshot();

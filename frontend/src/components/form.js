@@ -1,5 +1,5 @@
-// Form helpers: read the values, show a message under each wrong field, the red alert box
-// at the top of a form, the busy Save button and the show/hide password button.
+// Form helpers: read values, show a message under wrong fields, the red alert box,
+// the busy Save button and the show/hide password button.
 
 import { html, render } from '../utils/html.js';
 import { icon } from './icons.js';
@@ -53,7 +53,7 @@ export function clearFieldErrors(form) {
     });
 }
 
-// The alert box (<div class="alert" hidden>). type 'error' is red, 'info' is green. No message hides it.
+// The alert box at the top of a form. 'error' = red, 'info' = green, no message = hidden.
 export function showAlert(box, message, type = 'error') {
     box.hidden = !message;
     if (!message) return;
@@ -62,7 +62,7 @@ export function showAlert(box, message, type = 'error') {
     render(box, html`${icon(type === 'info' ? 'check' : 'alert')}${message}`);
 }
 
-// Disable the submit buttons while the server is working, so a form can't be sent twice.
+// Disable the submit buttons while saving, so a form can't be sent twice.
 // A button with data-busy-label="Saving…" shows that text meanwhile.
 export function setBusy(form, busy) {
     form.querySelectorAll('[type="submit"]').forEach((button) => {

@@ -1,6 +1,5 @@
 <?php
-// Loaded first by every API file in backend/api/ and by backend/scripts/check-status.php.
-// Sets up the config, the session and all the helper functions.
+// Loaded first by every API file and script: settings, session and all helper functions.
 
 define('BACKEND', dirname(__DIR__));
 
@@ -21,21 +20,21 @@ require __DIR__ . '/history.php';
 require __DIR__ . '/monitor.php';
 
 if (PHP_SAPI !== 'cli') {
-    // Errors come back as JSON too, so the pages can show a message instead of breaking.
+    // Errors are sent as JSON too, so pages can show a message.
     ini_set('display_errors', '0');
     set_exception_handler(function (Throwable $ex) {
         error_log((string) $ex);
         json_error('Something went wrong on the server. Check the PHP error log for details.', 500);
     });
 
-    // SameSite=Lax: the browser doesn't send the session cookie with requests from other websites.
+    // SameSite=Lax: other websites can't use our session cookie.
     session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
-    // Keep sessions on disk longer than the idle sign-out, so that sign-out is what ends them
+    // Keep session files longer than the idle sign-out, so the sign-out decides
     ini_set('session.gc_maxlifetime', (string) ($config['login']['idle_minutes'] * 60 + 3600));
     session_start();
 
-    // CSRF protection: changes (POST, PUT, DELETE) must be sent as JSON. A form on another
-    // website can't send JSON to NetTrack without the browser asking NetTrack first (CORS).
+    // CSRF protection: changes (POST, PUT, DELETE) must be sent as JSON.
+    // Other websites can't send JSON here without the browser asking first (CORS).
     if (in_array(request_method(), ['POST', 'PUT', 'DELETE'], true) && !is_json_request()) {
         json_error('Send the data as JSON (Content-Type: application/json).', 415);
     }

@@ -1,10 +1,10 @@
-// Reports: online devices over the last 7 days, and how many devices of each type.
+// Reports: online devices over the last 7 days, and devices per type.
 
 import { startPage } from '../components/layout.js';
 import { lineChart } from '../components/line-chart.js';
 import { api } from '../services/api.js';
 import { html, render } from '../utils/html.js';
-import { TYPE_DETAILS } from '../validation/device.js'; // the bar names and colours
+import { TYPE_DETAILS } from '../validation/device.js'; // bar names and colours
 
 async function load() {
     const data = await api.get('reports.php');

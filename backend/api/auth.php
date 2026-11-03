@@ -1,9 +1,9 @@
 <?php
-// Signing in and out (see frontend/src/auth/session.js).
+// Sign in and sign out (used by frontend/src/auth/session.js).
 //
 //   GET  auth.php                -> {user}, or 401 when nobody is signed in
-//   POST auth.php?action=login   {login, password} -> {user}, 401 for a wrong password,
-//                                429 while the login is locked after too many wrong passwords
+//   POST auth.php?action=login   {login, password} -> {user}; 401 = wrong password,
+//                                429 = locked after too many wrong passwords
 //   POST auth.php?action=logout  -> {message}
 
 require __DIR__ . '/../src/bootstrap.php';

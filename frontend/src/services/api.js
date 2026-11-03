@@ -3,11 +3,11 @@
 //   const data = await api.get('devices.php', { q: 'router', page: 2 });
 //   await api.post('devices.php', { name: 'Core Router' });
 //
-// Failed requests throw an ApiError with the server's message and, for forms, a message
-// per field (error.errors). When the session has ended (401) the browser goes to the login page.
+// A failed request throws an ApiError with the server's message and, for forms,
+// a message per field (error.errors). Signed out (401) -> go to the login page.
 //
-// The 30-second refreshes use api.refresh(): they only count as activity when the user clicked
-// or typed since the last request, so an open page alone doesn't keep someone signed in.
+// api.refresh() is for the 30-second refreshes: they only count as activity
+// if the user clicked or typed since the last request.
 
 import { routes, isCurrentPage } from '../routes/index.js';
 import { setUser } from '../context/user.js';
@@ -24,7 +24,7 @@ export class ApiError extends Error {
     }
 }
 
-// Has the user clicked, typed or scrolled since the last request?
+// Did the user click, type or scroll since the last request?
 let userActive = false;
 for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) {
     window.addEventListener(type, () => { userActive = true; }, { capture: true, passive: true });
@@ -40,7 +40,7 @@ async function request(method, path, { query = {}, body, background = false } = 
     if (background && !userActive) options.headers['X-NetTrack-Background'] = '1';
     userActive = false; // this request tells the server about it
     if (method !== 'GET') {
-        // The backend only accepts changes sent as JSON (that's its CSRF protection).
+        // Changes must be sent as JSON (the backend's CSRF protection).
         options.headers['Content-Type'] = 'application/json';
         options.body = JSON.stringify(body ?? {});
     }
@@ -58,7 +58,7 @@ async function request(method, path, { query = {}, body, background = false } = 
         setUser(null);
         if (data.error) flash(data.error, 'info'); // e.g. "You were signed out after 30 minutes..."
         window.location.replace(routes.login);
-        return new Promise(() => {}); // the page is going away: stop here without showing an error
+        return new Promise(() => {}); // the page is going away: stop without an error
     }
     if (!response.ok) {
         throw new ApiError(data.error || `The server answered with an error (${response.status}).`, response.status, data.errors || {});

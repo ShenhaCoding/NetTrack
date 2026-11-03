@@ -1,4 +1,4 @@
--- Adds the wrong-password log used to lock the login (November 2026).
+-- Adds the wrong-password log used to lock the login.
 -- Safe to run more than once. backend/scripts/migrate.php runs it for you.
 
 CREATE TABLE IF NOT EXISTS login_attempts (

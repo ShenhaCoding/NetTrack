@@ -1,7 +1,7 @@
-// Checks for the login form, Settings -> Accounts and Settings -> Users. They match backend/src/auth.php
-// and users.php; the server checks everything again (and also the current password and taken usernames).
+// Form checks for login, Settings -> Accounts and Settings -> Users.
+// Same rules as the backend, which checks everything again.
 
-// The roles and what they may do. Keep in step with ROLES in backend/src/auth.php.
+// The roles and what they can do. Same list as ROLES in backend/src/auth.php.
 export const ROLES = {
     Administrator: 'Can add, edit and delete devices and accounts.',
     Viewer: 'Can only look at devices, the dashboard and reports.',
@@ -40,7 +40,7 @@ export function validatePassword(values) {
     return errors;
 }
 
-// Settings -> Users: add an account ($isNew) or edit one, where an empty password keeps the old one.
+// Settings -> Users: add an account ($isNew) or edit one (empty password = keep it).
 export function validateUser(values, isNew) {
     const errors = validateProfile(values);
     const password = values.password ?? '';

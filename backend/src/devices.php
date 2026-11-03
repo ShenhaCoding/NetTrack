@@ -1,10 +1,10 @@
 <?php
-// Everything about devices: counts, search, saving and deleting.
+// Everything about devices: counts, search, save and delete.
 
-// The pages use the same checks: keep frontend/src/validation/device.js in step.
+// The pages do the same checks in frontend/src/validation/device.js.
 
-// The device types come from frontend/src/validation/device-types.json, which the pages use too,
-// so a new type only needs adding in that one file.
+// Device types are in frontend/src/validation/device-types.json (the pages use it too).
+// To add a type, add it there.
 function device_types(): array
 {
     static $types = null;
@@ -37,7 +37,7 @@ function counts_by_type(): array
     return $counts;
 }
 
-// Search, filter and split into pages. $filters has q, status and type.
+// Search, filter and split into pages. $filters = q, status, type.
 function search_devices(array $filters, int $page, int $perPage): array
 {
     $where = [];
@@ -138,7 +138,7 @@ function validate_device(array $input, ?array $existing = null): array
     }
 
     if ($data['mode'] === 'auto') {
-        // The ping right after saving decides Online or Offline.
+        // The ping right after saving sets Online or Offline.
         $data['auto_check'] = 1;
         if ($data['status'] === 'maintenance') {
             $data['status'] = 'offline';
@@ -159,7 +159,7 @@ function ip_taken(string $ip, int $exceptId): bool
     return (bool) $stmt->fetchColumn();
 }
 
-// Insert a new device (no $id) or update an existing one. Returns the device id.
+// Add a device (no $id) or update one. Returns its id.
 function save_device(array $data, ?int $id = null): int
 {
     $fields = ['name', 'type', 'ip_address', 'mac_address', 'location', 'manufacturer', 'notes', 'status', 'auto_check'];
@@ -194,7 +194,7 @@ function last_checked_label(array $device): string
     return $device['auto_check'] ? time_ago($device['last_checked_at']) : 'Manual';
 }
 
-// One device as JSON: the table row, the View and Delete popups and the Edit form all use this.
+// One device as JSON, used by the table, the popups and the Edit form.
 function device_to_array(array $device): array
 {
     return [

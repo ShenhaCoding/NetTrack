@@ -1,4 +1,4 @@
-// Messages (toasts) in the top right corner that disappear after 5 seconds.
+// Messages (toasts) in the top right corner; they disappear after 5 seconds.
 //
 //   showToast('Profile saved.');
 //   flash('Router saved.');  -> shown by the next page, after going to another page
@@ -34,16 +34,16 @@ export function showToast(message, type = 'success') {
     });
 }
 
-// Keep a message for the next page (sessionStorage only lives in this browser tab).
+// Keep a message for the next page (sessionStorage = this tab only).
 export function flash(message, type = 'success') {
     try {
         sessionStorage.setItem(FLASH_KEY, JSON.stringify({ message, type }));
     } catch {
-        // storage can be blocked (private windows); the message is just skipped
+        // storage can be blocked (private windows); then the message is skipped
     }
 }
 
-// The message the previous page left, if any. It's only given out once.
+// The message the previous page left, if any (given out only once).
 export function takeFlash() {
     try {
         const saved = sessionStorage.getItem(FLASH_KEY);

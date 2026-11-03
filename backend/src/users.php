@@ -1,7 +1,6 @@
 <?php
-// User accounts for Settings -> Users (administrators only, see backend/api/users.php).
-// NetTrack always keeps one Administrator: the last one can't be deleted or made a Viewer,
-// so nobody can lock everyone out of managing NetTrack.
+// User accounts for Settings -> Users (see backend/api/users.php).
+// There is always at least one Administrator, so nobody gets locked out.
 
 function list_users(): array
 {
@@ -21,11 +20,11 @@ function is_last_administrator(array $user): bool
     return is_admin($user) && $admins <= 1;
 }
 
-// Check the Add/Edit account form. $existing is null when adding. Returns [$data, $errors].
-// When editing, an empty password keeps the current one.
+// Check the Add/Edit account form ($existing = null when adding). Returns [$data, $errors].
+// When editing, an empty password keeps the old one.
 function validate_user(array $input, ?array $existing): array
 {
-    [$data, $errors] = validate_profile($input, (int) ($existing['id'] ?? 0)); // username and email
+    [$data, $errors] = validate_profile($input, (int) ($existing['id'] ?? 0)); // checks username and email
     $data['role'] = text_input($input, 'role');
     $data['password'] = text_input($input, 'password');
 
@@ -46,13 +45,13 @@ function validate_user(array $input, ?array $existing): array
     return [$data, $errors];
 }
 
-// Add an account (no $id) or update one. Returns the account's id.
+// Add an account (no $id) or update one. Returns its id.
 function save_user(array $data, ?int $id = null): int
 {
     $hash = $data['password'] === '' ? null : password_hash($data['password'], PASSWORD_DEFAULT);
 
     if ($id) {
-        // COALESCE: no new password keeps the old one
+        // COALESCE: no new password = keep the old one
         db()->prepare('UPDATE users SET username = ?, email = ?, role = ?, password_hash = COALESCE(?, password_hash) WHERE id = ?')
             ->execute([$data['username'], $data['email'], $data['role'], $hash, $id]);
         return $id;
@@ -68,7 +67,7 @@ function delete_user(int $id): void
     db()->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
 }
 
-// One row of the Users tab. $me is the signed-in administrator.
+// One row of the Users tab. $me = the signed-in administrator.
 function account_to_array(array $user, array $me): array
 {
     return user_to_array($user) + [

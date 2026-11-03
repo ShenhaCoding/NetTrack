@@ -1,8 +1,8 @@
-// Keeps the numbers, chart and status badges up to date without reloading the page.
-// Every 30 seconds it calls backend/api/status.php for the statuses the monitor container saved.
+// Keeps the numbers, chart and status badges up to date without reloading.
+// Every 30 seconds it asks backend/api/status.php for the saved statuses.
 //
 //   useLiveStatus({
-//       deviceIds: () => [1, 2, 3],    // devices on screen whose status should be refreshed
+// devices on screen to refresh
 //       onUpdate: (data) => { ... },   // data = { counts, activity, devices }
 //   });
 
@@ -14,7 +14,7 @@ export function useLiveStatus({ deviceIds = () => [], onUpdate }) {
     let busy = false;
 
     async function refresh() {
-        if (document.hidden || busy) return; // nobody is looking while the tab is in the background
+        if (document.hidden || busy) return; // nobody is looking at a background tab
         busy = true;
         try {
             const ids = deviceIds();

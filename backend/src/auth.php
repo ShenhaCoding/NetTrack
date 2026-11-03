@@ -1,13 +1,13 @@
 <?php
-// Signing in and out, and the signed-in user's account.
+// Signing in and out, roles, and changing your own account.
 //
 // Login protection (the numbers are 'login' in backend/config/config.php):
-//   - 5 wrong passwords within 15 minutes lock that account's login for 15 minutes
-//   - after 30 minutes without clicks or typing, the user is signed out
+//   - 5 wrong passwords in 15 minutes lock that account for 15 minutes
+//   - 30 minutes without clicks or typing signs you out
 //
-// Roles: an Administrator can do everything; a Viewer can only look (require_admin()).
+// Roles: an Administrator can do everything; a Viewer can only look.
 
-const ROLES = ['Administrator', 'Viewer']; // keep in step with frontend/src/validation/account.js
+const ROLES = ['Administrator', 'Viewer']; // same list as frontend/src/validation/account.js
 
 function current_user(): ?array
 {
@@ -23,8 +23,8 @@ function current_user(): ?array
     return $user;
 }
 
-// Put this at the top of every API file that needs a signed-in user.
-// Answers 401 when nobody is signed in, and the page sends the browser to the login page.
+// Use at the top of every API file that needs a signed-in user.
+// Nobody signed in = 401, and the page goes to the login page.
 function require_user(): array
 {
     $user = current_user();
@@ -37,7 +37,7 @@ function require_user(): array
     return $user;
 }
 
-// For changes only Administrators may make (devices and accounts). Viewers get 403.
+// For changes only Administrators can make. Viewers get 403.
 function require_admin(): array
 {
     $user = require_user();
@@ -52,9 +52,9 @@ function is_admin(array $user): bool
     return $user['role'] === 'Administrator';
 }
 
-// True when this request found the session unused for too long, and signed the user out.
-// The 30-second refreshes are sent as background requests (is_background_request()), which
-// don't count as activity, so a page left open doesn't keep someone signed in forever.
+// True when the session was unused for too long (the user is then signed out).
+// Background refreshes don't count as activity, so an open page alone
+// doesn't keep someone signed in.
 function signed_out_for_inactivity(): bool
 {
     static $signedOut = null;
@@ -78,7 +78,7 @@ function display_name(array $user): string
     return ucfirst($user['username']);
 }
 
-// The user details the pages show (sidebar chip, account popup, Settings).
+// The user details the pages show (header, account popup, Settings).
 function user_to_array(array $user): array
 {
     return [
@@ -92,7 +92,7 @@ function user_to_array(array $user): array
     ];
 }
 
-// Checks the password and signs in. Locking is done by the caller (login_locked_minutes()).
+// Check the password and sign in. The caller handles the lock.
 function attempt_login(string $login, string $password): bool
 {
     $stmt = db()->prepare('SELECT id, password_hash FROM users WHERE username = ? OR email = ?');
@@ -125,8 +125,8 @@ function logout(): void
 }
 
 // ---- Too many wrong passwords ----
-// They're counted per account (whichever of its username or email was typed), or per typed
-// text when no account matches, so the answer never tells whether an account exists.
+// Counted per account (username or email), or per typed text if no account matches,
+// so the message never shows whether an account exists.
 
 // The name wrong passwords are counted under.
 function login_key(string $login): string
@@ -136,7 +136,7 @@ function login_key(string $login): string
     return substr(strtolower((string) ($stmt->fetchColumn() ?: $login)), 0, 120);
 }
 
-// Wrong passwords for $key in the last lock_minutes: ['tries' => 3, 'newest' => '2026-11-04 10:12:00'].
+// Wrong passwords for $key in the last lock_minutes: how many, and the newest time.
 function recent_wrong_passwords(string $key): array
 {
     $minutes = (int) config('login')['lock_minutes'];
@@ -146,7 +146,7 @@ function recent_wrong_passwords(string $key): array
     return $stmt->fetch();
 }
 
-// Minutes until $key may try again, or 0 when its login isn't locked.
+// Minutes until $key can try again (0 = not locked).
 function login_locked_minutes(string $key): int
 {
     ['max_tries' => $max, 'lock_minutes' => $lock] = config('login');
@@ -158,15 +158,15 @@ function login_locked_minutes(string $key): int
     return max(1, (int) ceil((strtotime($newest) + $lock * 60 - time()) / 60));
 }
 
-// Saves a wrong password. Returns how many tries are left before the login locks.
+// Save a wrong password. Returns the tries left before the lock.
 function record_wrong_password(string $key): int
 {
     db()->prepare('INSERT INTO login_attempts (login) VALUES (?)')->execute([$key]);
-    db()->exec('DELETE FROM login_attempts WHERE attempted_at < NOW() - INTERVAL 1 DAY'); // not needed any more
+    db()->exec('DELETE FROM login_attempts WHERE attempted_at < NOW() - INTERVAL 1 DAY'); // old ones aren't needed
     return max(0, (int) config('login')['max_tries'] - (int) recent_wrong_passwords($key)['tries']);
 }
 
-// After a successful login the count starts again.
+// A good login starts the count again.
 function clear_wrong_passwords(string $key): void
 {
     db()->prepare('DELETE FROM login_attempts WHERE login = ?')->execute([$key]);
@@ -211,7 +211,7 @@ function update_profile(int $userId, array $data): void
         ->execute([$data['username'], $data['email'], $userId]);
 }
 
-// Returns a list of errors; an empty list means the password was changed.
+// Returns the errors; no errors means the password was changed.
 function change_password(int $userId, array $input): array
 {
     $stmt = db()->prepare('SELECT password_hash FROM users WHERE id = ?');

@@ -1,20 +1,20 @@
 <?php
-// Settings -> Users: the accounts that can sign in to NetTrack. Administrators only.
+// Settings -> Users: manage all accounts. Administrators only.
 //
 //   GET    users.php                 -> {users}
 //   POST   users.php        {username, email, role, password, confirm_password} -> {user, message}
-//   PUT    users.php?id=5   the same; an empty password keeps the current one  -> {user, message}
+//   PUT    users.php?id=5   same fields; empty password = keep it               -> {user, message}
 //   DELETE users.php?id=5                                                       -> {message, signed_out}
 //
-// The last Administrator can't be deleted or made a Viewer (409 / 422).
-// Deleting your own account (while another Administrator exists) signs you out.
+// The last Administrator can't be deleted or made a Viewer.
+// Deleting your own account signs you out.
 
 require __DIR__ . '/../src/bootstrap.php';
 $me = require_admin();
 
 $id = isset($_GET['id']) ? (int) $_GET['id'] : null;
 
-// The account from ?id=, or a 404 answer when it doesn't exist (any more).
+// Get the account from ?id=, or answer 404 if it's gone.
 function user_from_query(?int $id): array
 {
     $user = $id ? find_user($id) : null;
@@ -24,7 +24,7 @@ function user_from_query(?int $id): array
     return $user;
 }
 
-// Add an account ($user = null) or update $user from the JSON the form sent.
+// Add an account ($user = null) or update it with the sent JSON.
 function save_user_from_request(array $me, ?array $user): never
 {
     [$data, $errors] = validate_user(request_data(), $user);

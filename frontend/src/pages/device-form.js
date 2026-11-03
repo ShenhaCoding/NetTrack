@@ -1,5 +1,5 @@
-// Add a device (device-form.html) or edit one (device-form.html?id=5).
-// After saving, an automatic device is pinged right away and the Devices page shows the result.
+// Add Device (device-form.html) and Edit Device (device-form.html?id=5).
+// After saving, automatic devices are pinged at once and the Devices page shows the result.
 
 import { startPage } from '../components/layout.js';
 import { statCards } from '../components/stat-cards.js';
@@ -27,7 +27,7 @@ if (id) {
     document.title = 'Add Device · NetTrack';
 }
 
-// The device was deleted (maybe in another tab): go back to the list and say so.
+// Device deleted (maybe in another tab): go back to the list and say so.
 function deviceGone(error) {
     if (error.status !== 404) throw error;
     flash(error.message, 'error');
@@ -62,7 +62,7 @@ form.addEventListener('submit', async (event) => {
 
     setBusy(form, true);
     try {
-        // The answer's message says how the ping went, e.g. "Router saved. Ping check: Online."
+        // The message says how the ping went, e.g. "Router saved. Ping check: Online."
         const { message } = id
             ? await api.put('devices.php', values, { id })
             : await api.post('devices.php', values);

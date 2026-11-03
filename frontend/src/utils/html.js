@@ -1,10 +1,10 @@
-// Build HTML from a template string:
+// Build HTML safely from a template string:
 //
 //   render(row, html`<td>${device.name}</td>`);
 //
 // Every ${value} is escaped, so text from the database can't add tags or scripts (XSS).
-// Lists are joined, and null, undefined and false print nothing.
-// HTML we made ourselves (icons, other html`` results) is marked safe and goes in as it is.
+// Lists are joined; null, undefined and false print nothing.
+// Our own HTML (icons, other html`` results) is marked safe and added as it is.
 
 class SafeHtml {
     constructor(html) {
@@ -22,7 +22,7 @@ export function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (char) => ESCAPES[char]);
 }
 
-// Trust a piece of HTML. Only use this for HTML written in our own code, never for user input.
+// Trust a piece of HTML. Only for HTML from our own code, never user input.
 export function raw(html) {
     return new SafeHtml(String(html));
 }
@@ -42,7 +42,7 @@ export function html(strings, ...values) {
     return new SafeHtml(out);
 }
 
-// Replace what's inside an element with html`` content.
+// Put html`` content inside an element.
 export function render(element, content) {
     element.innerHTML = toHtml(content);
 }

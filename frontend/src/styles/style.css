@@ -1,7 +1,6 @@
 /* ============================================================
    NetTrack styles
-   Colors come from the NetTrack UI design. Change a color here
-   and it updates on every page.
+   Colors are at the top: change one here and every page updates.
    ============================================================ */
 
 :root {
@@ -21,7 +20,7 @@
     --sky-soft: #bad2de;
     --logo-ink: #1d4766;
 
-    /* Status colors: strong for bars/charts, soft + text for badges */
+    /* Status colors: strong for bars and charts, soft + text for badges */
     --online: #98d89a;
     --offline: #d99a9a;
     --maintenance: #dcd597;
@@ -55,12 +54,12 @@
     display: none !important;
 }
 
-/* Shown from the browser's back-forward cache: hidden until the session is checked (layout.js) */
+/* Restored by Back/Forward: hidden until the session is checked (layout.js) */
 .is-checking {
     visibility: hidden;
 }
 
-/* Viewers can only look: the Add, Edit and Delete buttons are hidden (the server refuses them too) */
+/* Viewers only look: Add, Edit and Delete buttons are hidden (the server refuses them too) */
 .is-viewer [data-admin-only] {
     display: none !important;
 }
@@ -103,7 +102,7 @@ a {
 
 /* ---------- Page layout ---------- */
 
-/* Fills the whole window (100% wide) at every screen size */
+/* Fills the whole window at every screen size */
 .app {
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr);
@@ -114,7 +113,7 @@ a {
 }
 
 .main {
-    grid-column: 2; /* stays in its place while layout.js adds the sidebar */
+    grid-column: 2; /* keeps its place while layout.js adds the sidebar */
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -516,7 +515,7 @@ a {
     font-size: 15px;
 }
 
-/* While the server is working (see setBusy() in components/form.js) */
+/* While saving (see setBusy() in components/form.js) */
 .btn:disabled {
     opacity: .7;
     cursor: wait;
@@ -645,7 +644,7 @@ a {
     font-variant-numeric: tabular-nums;
 }
 
-/* Actions menu (⋯) - positioned by app.js so the table can't cut it off */
+/* Actions menu (⋯), placed by components/menu.js so the table can't cut it off */
 .menu {
     position: fixed;
     z-index: 30;
@@ -1218,7 +1217,7 @@ a.page-link:hover {
     color: var(--text-muted);
 }
 
-/* The alerts popup: the same list as Recent Activity, and each alert links to its device */
+/* The alerts popup: the Recent Activity list, each alert linking to its device */
 
 .alerts {
     gap: 4px;
@@ -1265,7 +1264,7 @@ a.page-link:hover {
     width: 100%;
     min-width: 560px;
     height: auto;
-    max-height: 380px; /* on wide screens the chart stays this tall and sits in the middle */
+    max-height: 380px; /* on wide screens the chart stays this tall, centered */
 }
 
 .chart text {
@@ -1417,7 +1416,7 @@ a.page-link:hover {
     font-size: 11.5px;
 }
 
-/* The settings panel is narrow: long emails wrap after the @, and role badges are only as wide as the word */
+/* The settings panel is narrow: emails wrap after the @, badges are only as wide as the word */
 .users-table .user-email {
     white-space: normal;
 }

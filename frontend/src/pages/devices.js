@@ -1,6 +1,6 @@
-// Devices page: search while typing, filters, pages, and the View / Delete popups.
-// The search and filters are kept in the address bar (?q=&status=&type=&page=),
-// so a link to a filtered list works and the Back button goes to the previous list.
+// Devices page: live search, filters, pages, and the View / Delete popups.
+// The search is kept in the address bar (?q=&status=&type=&page=), so links
+// to a filtered list work and Back goes to the previous list.
 
 import { startPage } from '../components/layout.js';
 import { statCards } from '../components/stat-cards.js';
@@ -31,14 +31,14 @@ const viewModal = document.getElementById('view-modal');
 const deleteModal = document.getElementById('delete-modal');
 const deleteForm = deleteModal.querySelector('[data-delete-form]');
 const cards = statCards(document.querySelector('[data-stat-cards]'));
-// Not called "history": that would hide the browser's history (pushState) used by the search
+// Not called "history": that name is taken by the browser (pushState)
 const historyPanel = statusHistory(viewModal.querySelector('[data-status-history]'));
 
 filters.status.append(...Object.entries(DEVICE_STATUSES).map(([value, label]) => new Option(label, value)));
 filters.type.append(...DEVICE_TYPES.map((type) => new Option(type, type)));
 
 let query = readQuery();
-let devices = new Map(); // id -> device on this page, for the popups and live updates
+let devices = new Map(); // id -> device on this page
 let loads = 0;
 let views = 0;
 let deleting = null;
@@ -67,7 +67,7 @@ function showQueryInControls() {
 async function loadDevices() {
     const ticket = ++loads;
     const data = await api.get('devices.php', query);
-    if (ticket !== loads) return; // a newer search started meanwhile; its answer wins
+    if (ticket !== loads) return; // a newer search started; its answer wins
 
     if (data.page !== query.page) {
         // e.g. the last device on the last page was deleted
@@ -119,7 +119,7 @@ function deviceRow(device) {
     `;
 }
 
-// Change the search, filters or page, put them in the address bar and load that list.
+// Change the search, filters or page, update the address bar and load the list.
 function changeQuery(changes, { replace = false } = {}) {
     query = { ...query, ...changes };
     history[replace ? 'replaceState' : 'pushState'](null, '', pageLink(query.page));
@@ -154,7 +154,7 @@ document.querySelectorAll('[data-clear-filters]').forEach((clear) => {
     });
 });
 
-// The summary cards link to devices.html?status=...; on this page they just change the list.
+// The summary cards link to devices.html?status=...; here they just change the list.
 document.querySelector('[data-stat-cards]').addEventListener('click', (event) => {
     const card = event.target.closest('a[href]');
     if (!card || event.ctrlKey || event.metaKey || event.shiftKey) return; // Ctrl+click still opens a new tab
@@ -189,15 +189,15 @@ rows.addEventListener('click', (event) => {
         fillDetails(deleteModal, device);
         deleteModal.showModal();
     } else if (event.target.closest('[data-view-device]') || !event.target.closest('.col-actions')) {
-        // "View" in the menu, or a click anywhere else on the row
+        // "View" in the menu, or a click anywhere on the row
         fillDetails(viewModal, device);
         viewModal.showModal();
         showHistory(device.id);
     }
 });
 
-// The history comes from the server when the popup opens. The details are filled in again
-// too, in case the status changed since the list was loaded.
+// Load the history when the popup opens, and refresh the details too
+// (the status may have changed since the list loaded).
 async function showHistory(id) {
     const ticket = ++views;
     historyPanel.loading();
@@ -211,7 +211,7 @@ async function showHistory(id) {
     }
 }
 
-// Fill every [data-field="..."] in the popup with the device's details.
+// Fill each [data-field="..."] in the popup with the device's details.
 function fillDetails(modal, device) {
     modal.querySelectorAll('[data-field]').forEach((element) => {
         const field = element.dataset.field;

@@ -1,4 +1,4 @@
-// The "Device Status" donut chart on the dashboard, with its legend.
+// The Device Status donut chart on the dashboard, with its legend.
 //
 //   const chart = donut(document.querySelector('[data-donut-chart]'));
 //   chart.update(counts);
@@ -10,7 +10,7 @@ function percent(part, total) {
     return total ? `${Math.round(part / total * 100)}%` : '0%';
 }
 
-// Online, then offline, then maintenance, going around the circle.
+// Online, then offline, then maintenance, around the circle.
 function gradient(counts) {
     if (!counts.total) return 'var(--border)';
     const online = counts.online / counts.total * 100;

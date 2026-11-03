@@ -3,14 +3,14 @@
 import { api } from '../services/api.js';
 import { setUser, rememberedUser } from '../context/user.js';
 
-// The signed-in user. When nobody is signed in, api.js sends the browser to the login page.
+// The signed-in user. Nobody signed in -> api.js goes to the login page.
 export async function requireUser() {
     const { user } = await api.get('auth.php');
     setUser(user);
     return user;
 }
 
-// For the login page: the user when this browser is still signed in, otherwise null.
+// For the login page: the user if this browser is still signed in, else null.
 export async function findSignedInUser() {
     if (!rememberedUser()) return null;
     try {

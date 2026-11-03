@@ -1,12 +1,12 @@
-// Status history in the View popup: how long the device has had its status, the uptime %
-// with a timeline of the last 7 days, and the latest changes.
+// Status history in the View popup: time in the current status, 7-day uptime
+// with a timeline, and the latest changes.
 //
 //   const historyPanel = statusHistory(document.querySelector('[data-status-history]'));
 //   historyPanel.loading();
 //   historyPanel.show(data.history);         // from GET devices.php?id=5
 //   historyPanel.error('That device no longer exists.');
 //
-// (Don't name it "history": that hides the browser's window.history.)
+// (Don't call it "history": that name is taken by the browser.)
 
 import { html, render } from '../utils/html.js';
 import { DEVICE_STATUSES } from '../validation/device.js';
@@ -67,7 +67,7 @@ function uptimeClass(uptime) {
     return uptime >= 99 ? 'uptime-good' : uptime >= 95 ? 'uptime-fair' : 'uptime-poor';
 }
 
-// What the colored bar shows, for screen readers
+// Text for screen readers: what the colored bar shows
 function timelineSummary(history) {
     return history.timeline.map((part) => part.label).join('; ');
 }

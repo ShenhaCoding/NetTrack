@@ -1,5 +1,5 @@
-// "Online devices over the last 7 days" line chart, drawn as SVG.
-// weekly = [{ date: '2026-10-30', label: 'Today', online: 80 }, ...] from backend/api/reports.php.
+// Line chart: online devices over the last 7 days, drawn as SVG.
+// weekly = [{ date, label, online }, ...] from backend/api/reports.php.
 // Days with online = null (no history yet) get no point.
 
 import { html } from '../utils/html.js';

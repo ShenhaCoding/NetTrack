@@ -1,16 +1,14 @@
 <?php
-// Called by the Dashboard and Devices pages every 30 seconds (see frontend/src/hooks/live-status.js).
-// Returns the latest numbers as JSON. It doesn't ping anything itself: the monitor container
-// does that every minute (backend/scripts/check-status.php), so this stays fast however many
-// automatic devices there are.
+// Live numbers for the Dashboard and Devices pages (asked every 30 seconds).
+// It only reads saved statuses; the monitor container does the pinging.
 //
 //   status.php          -> {counts, activity, devices: []}
-//   status.php?ids=1,2  -> devices also holds devices 1 and 2, so the table can update their status
+//   status.php?ids=1,2  -> also the status of devices 1 and 2, for the table
 
 require __DIR__ . '/../src/bootstrap.php';
 
 require_user();
-session_write_close(); // nothing here changes the session, so other requests don't have to wait
+session_write_close(); // the session isn't changed, so other requests don't wait
 
 $devices = [];
 $ids = array_slice(array_unique(array_filter(array_map('intval', explode(',', $_GET['ids'] ?? '')))), 0, 100);

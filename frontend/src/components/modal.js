@@ -1,6 +1,6 @@
-// Popups (<dialog>).
-// <button data-open-modal="profile-modal"> opens a popup, [data-close-modal] closes it,
-// and clicking the dark area around a popup closes it too.
+// Popups (<dialog>):
+// [data-open-modal="id"] opens one, [data-close-modal] closes it,
+// and a click on the dark area around it closes it too.
 
 let started = false;
 
@@ -21,7 +21,7 @@ export function startModals() {
             return;
         }
 
-        // A click on the <dialog> itself (not on what's inside it) outside its box = the backdrop
+        // A click on the <dialog> but outside its box = the dark area
         const dialog = event.target;
         if (dialog instanceof HTMLDialogElement && dialog.open) {
             const box = dialog.getBoundingClientRect();

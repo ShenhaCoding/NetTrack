@@ -1,2 +1,2 @@
-# Keep this folder private. The browser may only open frontend/ and backend/api/.
+# Private folder: the browser can't open anything here.
 Require all denied

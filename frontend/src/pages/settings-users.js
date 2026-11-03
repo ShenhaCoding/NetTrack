@@ -1,6 +1,5 @@
-// Settings -> Users (administrators only): every account that can sign in, with its role,
-// and Add / Edit / Delete. Loaded by settings.js. The rules are checked again by
-// backend/api/users.php, which always keeps at least one Administrator.
+// Settings -> Users (administrators only): all accounts with Add / Edit / Delete.
+// Loaded by settings.js. The server (backend/api/users.php) checks the rules again.
 
 import { html, render } from '../utils/html.js';
 import { icon } from '../components/icons.js';
@@ -19,8 +18,8 @@ const passwordHint = userModal.querySelector('[data-password-hint]');
 const deleteModal = document.getElementById('delete-user-modal');
 const deleteForm = deleteModal.querySelector('[data-delete-user-form]');
 
-let accounts = new Map(); // id -> account, for the Edit and Delete popups
-let editing = null;       // the account in the Edit popup, null when adding one
+let accounts = new Map(); // id -> account, for the popups
+let editing = null;       // the account being edited, null when adding
 let deleting = null;
 
 userForm.role.append(...Object.keys(ROLES).map((role) => new Option(role, role)));
@@ -68,7 +67,7 @@ function accountRow(account, onlyAdmin) {
     `;
 }
 
-// In a narrow table, an email may only break after the @: "admin@" / "nettrack.local"
+// Let an email break only after the @: "admin@" / "nettrack.local"
 function emailWithBreak(email) {
     const at = email.indexOf('@');
     return at < 0 ? email : html`${email.slice(0, at + 1)}<wbr>${email.slice(at + 1)}`;

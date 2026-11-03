@@ -1,4 +1,4 @@
-// Inline SVG icons (shapes from the Lucide icon set, ISC license), so NetTrack works offline.
+// SVG icons (from the Lucide icon set, ISC license), built in so NetTrack works offline.
 //
 // In JavaScript:  html`<button>${icon('plus')}Add device</button>`
 // In the HTML:    <span data-icon="plus"></span>  (renderIcons() swaps it for the icon)
@@ -40,7 +40,7 @@ export function icon(name, className = 'icon') {
         + ` stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SHAPES[name] ?? ''}</svg>`);
 }
 
-// The NetTrack logo: a pulse line inside a rounded box with a node on each side.
+// The NetTrack logo: a pulse line in a rounded box.
 export function logo() {
     return raw('<svg class="logo" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"'
         + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
@@ -50,7 +50,7 @@ export function logo() {
         + '</svg>');
 }
 
-// Connected network nodes, used on the login page and the About tab.
+// Connected network nodes, for the login page and the About tab.
 export function networkArt(theme = 'dark') {
     const line = theme === 'dark' ? 'rgba(255,255,255,.3)' : 'rgba(44,74,110,.28)';
     const nodes = [[150, 24, '#4f7fb3'], [68, 78, '#2e9488'], [222, 102, '#2e9488'], [286, 140, '#4f7fb3'], [112, 184, '#4f7fb3'], [232, 222, '#2e9488']];
@@ -66,7 +66,7 @@ export function networkArt(theme = 'dark') {
     return raw(svg + '</svg>');
 }
 
-// Swap the [data-icon], [data-logo] and [data-network-art] placeholders in the page's HTML for the real SVGs.
+// Swap the [data-icon], [data-logo] and [data-network-art] placeholders for real SVGs.
 export function renderIcons(root = document) {
     root.querySelectorAll('[data-icon], [data-logo], [data-network-art]').forEach((placeholder) => {
         const svg = placeholder.hasAttribute('data-logo') ? logo()

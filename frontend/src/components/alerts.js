@@ -1,7 +1,7 @@
-// The bell in the page header. An alert is a device NetTrack found offline or back online.
-//   - a red count of alerts this user hasn't seen yet
+// The alerts bell in the page header (an alert = a device went offline or came back):
+//   - a red count of alerts you haven't seen
 //   - a popup with the latest alerts (opening it marks them as seen)
-//   - a message in the corner when a new alert comes in while a page is open
+//   - a message in the corner when a new alert comes in
 //   - the count in the tab title: "(2) Dashboard · NetTrack"
 //
 //   const alerts = renderAlerts();   // draws the bell (layout.js does this on every page)
@@ -14,8 +14,7 @@ import { useAlerts } from '../hooks/alerts.js';
 import { api } from '../services/api.js';
 import { routes, link } from '../routes/index.js';
 
-// The newest alert this browser tab has already shown as a message, so going to another
-// page doesn't show it again. sessionStorage only lives in this tab.
+// The newest alert this tab already showed as a message, so other pages don't show it again.
 const SHOWN_KEY = 'nettrack-alert-shown';
 
 export function renderAlerts() {
@@ -68,18 +67,18 @@ export function renderAlerts() {
         if (popup.open && data.unread) markSeen(); // a new one came in while the popup is open
     }
 
-    // The newest alert shown in the popup counts as seen, and so do all before it.
+    // Mark the newest alert in the popup as seen (and all before it).
     async function markSeen() {
         if (!alerts.length) return;
         try {
             const { unread } = await api.post('alerts.php', { seen_id: alerts[0].id }, { action: 'seen' });
             showCount(unread);
         } catch {
-            // the count just stays until next time
+            // the count stays until next time
         }
     }
 
-    bell.addEventListener('click', markSeen); // modal.js opens the popup (data-open-modal)
+    bell.addEventListener('click', markSeen); // modal.js opens the popup
 
     return {
         start: () => useAlerts(update),
@@ -94,7 +93,7 @@ function alertItem(alert, isNew) {
             <p class="activity-meta">${alert.time}${isNew ? ' · New' : ''}</p>
         </div>
     `;
-    // A link to the device on the Devices page, unless it has been deleted since
+    // Link to the device, unless it was deleted
     return html`
         <li class="${isNew ? 'is-new' : ''}">
             ${alert.device
@@ -107,7 +106,7 @@ function alertItem(alert, isNew) {
 let shownId = readShown(); // null on the first page of a new tab
 
 // A message in the corner for alerts that came in since this tab last looked.
-// The first page of a new tab only remembers where things are: old alerts are in the popup.
+// The first page of a new tab shows none: old alerts are in the popup.
 function announce(alerts) {
     const newest = alerts[0]?.id ?? 0;
     if (shownId !== null) {
@@ -137,6 +136,6 @@ function saveShown(id) {
     try {
         sessionStorage.setItem(SHOWN_KEY, String(id));
     } catch {
-        // storage can be blocked (private windows); then only this page remembers (shownId)
+        // storage can be blocked (private windows); then only this page remembers
     }
 }

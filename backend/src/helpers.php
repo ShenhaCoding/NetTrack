@@ -17,7 +17,7 @@ function json_response(array $data, int $status = 200): never
     exit;
 }
 
-// An error the page can show. $errors holds a message per form field, e.g. ['name' => 'Enter a device name.'].
+// An error the page can show. $errors = a message per form field.
 function json_error(string $message, int $status, array $errors = []): never
 {
     json_response($errors ? ['error' => $message, 'errors' => $errors] : ['error' => $message], $status);
@@ -25,8 +25,8 @@ function json_error(string $message, int $status, array $errors = []): never
 
 // ---- Requests ----
 
-// The 30-second refreshes send "X-NetTrack-Background: 1" when the user hasn't clicked or typed
-// since the last request (frontend/src/services/api.js). They don't count as activity.
+// Automatic 30-second refreshes send "X-NetTrack-Background: 1" (see frontend/src/services/api.js).
+// They don't count as activity for the idle sign-out.
 function is_background_request(): bool
 {
     return ($_SERVER['HTTP_X_NETTRACK_BACKGROUND'] ?? '') === '1';
@@ -56,7 +56,7 @@ function request_data(): array
     return $data;
 }
 
-// One text value from request_data(). Anything that isn't text (a list, an object) counts as empty.
+// One text value from request_data(). Lists and objects count as empty.
 function text_input(array $input, string $key): string
 {
     $value = $input[$key] ?? '';

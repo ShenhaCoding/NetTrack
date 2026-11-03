@@ -1,14 +1,14 @@
 <?php
-// Alerts for the bell in the page header: devices NetTrack found offline or back online.
+// Alerts for the bell: devices that went offline or came back online.
 //
 //   GET  alerts.php                          -> {alerts, unread}
-//   POST alerts.php?action=seen  {seen_id}   -> {unread}   (the alerts popup was opened)
+//   POST alerts.php?action=seen  {seen_id}   -> {unread}   (the bell popup was opened)
 //
-// Every page asks for these every 30 seconds (frontend/src/hooks/alerts.js).
+// Pages ask for these every 30 seconds (frontend/src/hooks/alerts.js).
 
 require __DIR__ . '/../src/bootstrap.php';
 $user = require_user();
-session_write_close(); // nothing here changes the session, so other requests don't have to wait
+session_write_close(); // the session isn't changed, so other requests don't wait
 
 $action = $_GET['action'] ?? '';
 

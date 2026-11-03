@@ -1,6 +1,5 @@
-// Asks backend/api/alerts.php for the latest alerts every 30 seconds, on every signed-in page.
-// It keeps asking while the tab is in the background (the browser slows it down a bit),
-// so the count in the tab title stays right.
+// Asks backend/api/alerts.php for new alerts every 30 seconds, on every signed-in page.
+// It keeps asking while the tab is in the background, so the tab title count stays right.
 //
 //   useAlerts((data) => { ... });   // data = { alerts, unread }
 

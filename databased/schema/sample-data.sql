@@ -1,9 +1,8 @@
 -- ============================================================
 --  NetTrack sample data (optional)
 --
---  Import this after schema.sql to fill NetTrack with 96 demo
---  devices, recent activity, a week of status counts and
---  each device's status history.
+--  Docker adds this after schema.sql: 96 demo devices, recent
+--  activity, a week of status counts and status history.
 --  It replaces any devices you already have.
 -- ============================================================
 
@@ -121,11 +120,11 @@ INSERT INTO activity_logs (user_id, device_id, action, message, created_at) VALU
     (1, (SELECT id FROM devices WHERE name = 'Printer PR-03'),      'offline',     'Printer PR-03 marked offline',       NOW() - INTERVAL 6 HOUR),
     (1, (SELECT id FROM devices WHERE name = 'Switch SW-04'),       'updated',     'Switch SW-04 updated',               NOW() - INTERVAL 1 DAY);
 
--- Status history: each device has had its current status since the day it was added...
+-- Status history: each device has had its current status since it was added...
 INSERT INTO status_changes (device_id, status, changed_at)
 SELECT id, status, created_at FROM devices;
 
--- ...except these, which changed during the last week (matches the activity above)
+-- ...except these, which changed this week (matches the activity above)
 UPDATE status_changes s JOIN devices d ON d.id = s.device_id
 SET s.status = IF(d.name = 'Access Point AP-24', 'offline', 'online')
 WHERE d.name IN ('Printer PR-03', 'Server SV-01', 'Access Point AP-24');

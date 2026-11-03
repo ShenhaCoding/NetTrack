@@ -1,10 +1,10 @@
 <?php
-// Settings -> Accounts: the signed-in user's profile and password.
+// Settings -> Accounts: change your own profile and password.
 //
 //   POST account.php?action=profile   {username, email}                                -> {user, message}
 //   POST account.php?action=password  {current_password, new_password, confirm_password} -> {message}
 //
-// Mistakes come back as 422 with a message for each field.
+// Form mistakes return 422 with a message per field.
 
 require __DIR__ . '/../src/bootstrap.php';
 $user = require_user();

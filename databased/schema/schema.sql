@@ -1,10 +1,10 @@
 -- ============================================================
 --  NetTrack database
 --
---  Import this file first, then sample-data.sql (optional).
---  phpMyAdmin: Import tab -> choose this file -> Go
+--  Docker creates the database from this file the first time it starts,
+--  then adds sample-data.sql (demo data).
 --
---  WARNING: importing this again deletes all NetTrack data.
+--  WARNING: running it again deletes all NetTrack data.
 -- ============================================================
 
 CREATE DATABASE IF NOT EXISTS nettrack CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -24,11 +24,11 @@ CREATE TABLE users (
     email         VARCHAR(120) NOT NULL UNIQUE,
     role          VARCHAR(40)  NOT NULL DEFAULT 'Administrator',
     password_hash VARCHAR(255) NOT NULL,
-    alerts_seen_id INT UNSIGNED NOT NULL DEFAULT 0,             -- newest alert (activity_logs id) this user has seen
+    alerts_seen_id INT UNSIGNED NOT NULL DEFAULT 0,             -- newest alert this user has seen (activity_logs id)
     created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
--- Every network device NetTrack keeps track of
+-- Every network device NetTrack tracks
 CREATE TABLE devices (
     id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name            VARCHAR(100) NOT NULL,
@@ -47,14 +47,14 @@ CREATE TABLE devices (
     INDEX idx_devices_type (type)
 ) ENGINE=InnoDB;
 
--- "Recent Activity" on the dashboard
+-- Recent Activity on the dashboard
 CREATE TABLE activity_logs (
     id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    user_id    INT UNSIGNED NULL,                       -- NULL = done automatically by NetTrack
-    user_name  VARCHAR(50)  NULL,                       -- who did it, kept when that account is deleted
+    user_id    INT UNSIGNED NULL,                       -- NULL = done by NetTrack itself
+    user_name  VARCHAR(50)  NULL,                       -- who did it (kept after the account is deleted)
     device_id  INT UNSIGNED NULL,
     action     VARCHAR(20)  NOT NULL,                   -- added, updated, deleted, online, offline, maintenance
-                                                        -- (online/offline with no user = an alert, see backend/src/activity.php)
+                                                        -- (online/offline with no user = an alert)
     message    VARCHAR(255) NOT NULL,
     created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_activity_created (created_at),
@@ -62,9 +62,9 @@ CREATE TABLE activity_logs (
     CONSTRAINT fk_activity_device FOREIGN KEY (device_id) REFERENCES devices (id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- Every status change of every device: "Online for 3 hrs", the uptime % and the
--- latest changes in the View popup. Each row is the status the device changed TO.
--- (An existing database gets this table from databased/migrations/001-status-history.sql.)
+-- Every status change of every device, for the View popup (time, uptime %, latest changes).
+-- Each row is the status the device changed TO.
+-- (Older databases get this table from migration 001.)
 CREATE TABLE status_changes (
     id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     device_id  INT UNSIGNED NOT NULL,
@@ -74,16 +74,15 @@ CREATE TABLE status_changes (
     CONSTRAINT fk_status_change_device FOREIGN KEY (device_id) REFERENCES devices (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Wrong passwords on the login page, so the login can be locked after too many
--- (see "Login protection" in backend/src/auth.php)
+-- Wrong passwords, to lock the login after too many (backend/src/auth.php)
 CREATE TABLE login_attempts (
     id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    login        VARCHAR(120) NOT NULL,   -- the account's username, or what was typed when no account matches
+    login        VARCHAR(120) NOT NULL,   -- the account's username, or the typed text if no account matches
     attempted_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_login_attempts (login, attempted_at)
 ) ENGINE=InnoDB;
 
--- Device counts for each day, used by the "Device status over time" chart
+-- Device counts per day, for the "Device status over time" chart
 CREATE TABLE status_snapshots (
     snapshot_date DATE PRIMARY KEY,
     total         INT UNSIGNED NOT NULL,
@@ -92,6 +91,6 @@ CREATE TABLE status_snapshots (
     maintenance   INT UNSIGNED NOT NULL
 ) ENGINE=InnoDB;
 
--- Default administrator. The password is in README.md; change it in Settings -> Accounts.
+-- Default administrator (password in README.md; change it in Settings -> Accounts).
 INSERT INTO users (username, email, role, password_hash) VALUES
     ('admin', 'admin@nettrack.local', 'Administrator', '$2y$10$sBH5/atFkfVdoQovZTo2G.PKbiG9gc7y5QceO7Yfx7eVN9M5S8DR6');

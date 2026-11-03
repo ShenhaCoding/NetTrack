@@ -1,8 +1,8 @@
-// Device lists and the Add/Edit form checks. They match backend/src/devices.php, so most mistakes
-// show up before anything is sent. The server checks everything again (and also that the IP is free).
+// Device lists and Add/Edit form checks, the same as backend/src/devices.php,
+// so most mistakes show before anything is sent. The server checks again.
 
-// The device types, with their name on Reports and their bar colour. The backend reads the same
-// file (device_types() in backend/src/devices.php), so a new type only needs adding there.
+// Device types with their Reports name and bar colour. The backend reads
+// the same file, so a new type only needs adding there.
 import TYPES from './device-types.json' with { type: 'json' };
 
 export const DEVICE_TYPES = TYPES.map((type) => type.name);
@@ -27,14 +27,14 @@ export function isIpAddress(value) {
     if (IPV4.test(value)) return true;
     if (!value.includes(':')) return false;
     try {
-        new URL(`http://[${value}]/`); // the browser knows how to read IPv6 addresses
+        new URL(`http://[${value}]/`); // the browser can read IPv6 addresses
         return true;
     } catch {
         return false;
     }
 }
 
-// values: what the form holds. Returns { field: 'message' }; empty when everything is fine.
+// values = the form's values. Returns { field: 'message' }, empty when all is fine.
 export function validateDevice(values) {
     const name = (values.name ?? '').trim();
     const ip = (values.ip_address ?? '').trim();
