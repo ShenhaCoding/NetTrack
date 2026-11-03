@@ -19,7 +19,7 @@ NetTrack/
 │   │   ├── devices.html       Device list: search, filters, View / Delete popups
 │   │   ├── device-form.html   Add Device, and Edit Device (device-form.html?id=5)
 │   │   ├── reports.html       Status over time, devices by type
-│   │   └── settings.html      About, Accounts, Credits (settings.html?tab=accounts)
+│   │   └── settings.html      About, Accounts, Users (administrators), Credits (settings.html?tab=users)
 │   └── src/                   JavaScript modules, styles and images
 │       ├── pages/             one script per page (login.js, devices.js, …)
 │       ├── components/        shared pieces: layout (sidebar, header, account popup), alerts bell, icons,
@@ -37,9 +37,10 @@ NetTrack/
 │   ├── api/                   the only PHP the browser can open; every answer is JSON
 │   │   ├── auth.php           who is signed in, sign in, sign out
 │   │   ├── devices.php        list, view, add, edit, delete devices
-│   │   ├── status.php         live numbers + automatic ping checks
+│   │   ├── status.php         live numbers (the monitor container does the pinging)
 │   │   ├── reports.php        data for the Reports page
-│   │   ├── account.php        save profile, change password
+│   │   ├── account.php        save your own profile, change your password
+│   │   ├── users.php          every account: add, edit, delete (administrators only)
 │   │   └── alerts.php         alerts for the bell in the page header
 │   ├── src/                   PHP code the API uses (database, login, devices, activity, history, ping checks)
 │   ├── config/config.php      app settings (ping timing, ports to try)
@@ -57,7 +58,8 @@ NetTrack/
 ```
 
 The browser can only open `frontend/` and `backend/api/`. `backend/src`, `backend/config`, `backend/scripts`,
-`databased` and `docker` each have an `.htaccess` with `Require all denied`.
+`databased` and `docker` each have an `.htaccess` with `Require all denied`, and the root `.htaccess`
+blocks `docker-compose.yml` and the notes (`README.md`, `TODO.md`).
 
 **Where do I change things?**
 
@@ -67,9 +69,11 @@ The browser can only open `frontend/` and `backend/api/`. `backend/src`, `backen
 | What a page shows | the page in `frontend/public/` and its script in `frontend/src/pages/` |
 | The sidebar, page header or account popup | `frontend/src/components/layout.js` |
 | How devices are saved or searched | `backend/src/devices.php` and `backend/api/devices.php` |
-| Device types (Router, Phone…) | `DEVICE_TYPES` in `backend/src/devices.php` **and** `frontend/src/validation/device.js` (bar colour: `frontend/src/pages/reports.js`) |
+| Device types (Router, Phone…) | `frontend/src/validation/device-types.json`: name, name on Reports and bar colour. The backend reads the same file |
 | Form checks | `backend/src/` (always checked) and `frontend/src/validation/` (checked first, in the browser) |
 | Ping timing, ports tried when ping is blocked | `backend/config/config.php` |
+| Wrong-password lock, idle sign-out | `'login'` in `backend/config/config.php` |
+| Roles (Administrator, Viewer) | `ROLES` in `backend/src/auth.php` **and** `frontend/src/validation/account.js` |
 | Database password | `docker-compose.yml` (`DB_PASSWORD` and `MARIADB_PASSWORD`) |
 
 ## How the frontend talks to the backend
@@ -80,15 +84,16 @@ Every page loads its script as an ES module (`<script type="module">`). The scri
 | Request | Answer |
 |---|---|
 | `GET auth.php` | the signed-in user, or `401` (the page then goes to the login page) |
-| `POST auth.php?action=login` / `?action=logout` | sign in / sign out |
+| `POST auth.php?action=login` / `?action=logout` | sign in / sign out (`429` while the login is locked) |
 | `GET devices.php?q=&status=&type=&page=` | one page of the device list, with the counts |
 | `GET devices.php?id=5` | one device, with its status history and uptime |
 | `POST devices.php`, `PUT devices.php?id=5`, `DELETE devices.php?id=5` | add, update, delete |
-| `GET status.php?ids=1,2` | counts, recent activity and the status of devices 1 and 2 (`&ping=0` skips the ping checks) |
+| `GET status.php?ids=1,2` | counts, recent activity and the status of devices 1 and 2 |
 | `GET reports.php` | the last 7 days and the counts by type |
 | `POST account.php?action=profile` / `?action=password` | Settings → Accounts |
 | `GET alerts.php` | the latest alerts and how many this user hasn't seen |
 | `POST alerts.php?action=seen` | the alerts popup was opened: mark them as seen |
+| `GET users.php`, `POST users.php`, `PUT users.php?id=5`, `DELETE users.php?id=5` | Settings → Users (administrators only) |
 
 When a form has mistakes the answer is `422` with a message per field: `{"error": "...", "errors": {"ip_address": "..."}}`.
 Changes (`POST`, `PUT`, `DELETE`) must be sent as JSON. Together with the `SameSite=Lax` session cookie, this stops
@@ -108,7 +113,7 @@ docker compose up -d --build
 | <http://localhost:8081> | phpMyAdmin (user `nettrack`, password `nettrack`) |
 
 **Default login:** username `admin`, password `admin123`.
-Change the password right away in **Settings → Accounts**.
+Change it in **Settings → Accounts**, and add an account for each teammate in **Settings → Users**.
 
 - The database and the 96 sample devices are created automatically the first time (from `databased/schema/`).
 - Code changes show up right away; just refresh the browser.
@@ -146,8 +151,9 @@ On the Add/Edit form, the **Status** field has four choices:
 How the checks run:
 
 - **Right after you save** an automatic device, NetTrack pings it and the message says the result (`Ping check: Online.`).
-- **While the Dashboard or Devices page is open**, the page asks `backend/api/status.php` every 30 seconds.
-  That pings the devices that are due and updates the numbers without reloading.
+- **While the Dashboard or Devices page is open**, the page asks `backend/api/status.php` every 30 seconds for the
+  saved statuses and updates the numbers without reloading. The page doesn't ping anything itself, so it stays fast
+  however many automatic devices there are.
 - **Even when nobody has NetTrack open**, the `monitor` container checks the devices every minute
   (`docker compose logs -f monitor` shows it).
 
@@ -183,15 +189,42 @@ When the ping checks find that an automatic device **went offline** or **is back
 Pages check for new alerts every 30 seconds. Changes someone makes by hand aren't alerts, and neither is a device's
 first ping check right after it's added (the save message already tells you).
 
+## Login protection
+
+- **Too many wrong passwords:** after 5 wrong passwords within 15 minutes, that account can't sign in for
+  15 minutes, even with the right password. The message says how many tries are left and how long to wait.
+  Usernames that don't exist are counted the same way, so the message never tells whether an account exists.
+- **Signed out when away:** after 30 minutes without clicks, typing or moving the mouse, you're signed out and the
+  login page says why. The 30-second refreshes don't count as activity, so a page left open doesn't keep you signed in.
+- **Back button after logging out:** the browser may show a page from its memory (the back-forward cache).
+  NetTrack hides it until the server confirms someone is signed in, otherwise it goes to the login page.
+
+The numbers are `'login'` in `backend/config/config.php`.
+
+## Users and roles
+
+Administrators manage the accounts in **Settings → Users**: add an account for each teammate, edit it (leave the
+password empty to keep it) or delete it.
+
+| Role | Can |
+|---|---|
+| **Administrator** | Everything: add, edit and delete devices and accounts |
+| **Viewer** | Only look: the dashboard, devices, reports and alerts, and their own profile and password |
+
+NetTrack always keeps at least one Administrator: the last one can't be deleted or made a Viewer. You can delete
+your own account while another Administrator exists; you're signed out right away. A Viewer doesn't see the Add,
+Edit and Delete buttons, and the server refuses those changes from them anyway (`403`).
+
 ## Database tables
 
 | Table | What it stores |
 |---|---|
 | `users` | Accounts that can sign in, and the newest alert each one has seen |
 | `devices` | Every device: name, type, IP, MAC, location, manufacturer, notes, status, ping setting |
-| `activity_logs` | Every add / edit / delete / status change, for **Recent Activity** |
+| `activity_logs` | Every add / edit / delete / status change and who did it (the name stays after the account is deleted), for **Recent Activity** |
 | `status_changes` | Every status change of every device, for the history and uptime in the **View** popup |
 | `status_snapshots` | Device counts for each day, for the **Device status over time** chart |
+| `login_attempts` | Wrong passwords of the last day, for locking the login |
 
 ### Updating the database
 

@@ -1,0 +1,11 @@
+[
+    { "name": "Router",       "plural": "Routers",       "color": "#2c4a6e" },
+    { "name": "Switch",       "plural": "Switches",      "color": "#98d89a" },
+    { "name": "Access Point", "plural": "Access Points", "color": "#dcd597" },
+    { "name": "Server",       "plural": "Servers",       "color": "#9cc3da" },
+    { "name": "PC",           "plural": "PCs",           "color": "#d99a9a" },
+    { "name": "Laptop",       "plural": "Laptops",       "color": "#e3b98f" },
+    { "name": "Phone",        "plural": "Phones",        "color": "#b9a6d9" },
+    { "name": "Printer",      "plural": "Printers",      "color": "#a9c4d3" },
+    { "name": "Other",        "plural": "Other",         "color": "#c3c8cd" }
+]

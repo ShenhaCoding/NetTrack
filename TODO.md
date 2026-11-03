@@ -9,7 +9,9 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 - [x] 🟢 **The browser keeps old CSS/JS after an edit.** Apache's headers module is on and `.htaccess` sends `Cache-Control: no-cache`, so a normal refresh shows changes.
 - [x] 🟡 **Windows PCs and some printers show Offline even when they're on**, because they block ping. If ping fails, NetTrack now tries the usual ports (`'ports'` in `backend/config/config.php`).
 - [ ] 🟢 **A device that gets a new IP from the router shows Offline.** Set a DHCP reservation in the router for each monitored device so its IP never changes. (NetTrack can't find the new IP by MAC address, because Docker can't see MAC addresses.)
-- [ ] 🟡 **Pages get slower as automatic devices are added**, because `backend/api/status.php` pings while a page is open. The monitor container already pings every minute, so `status.php` should just read the saved statuses.
+- [x] 🟡 **Pages get slower as automatic devices are added.** `status.php` now only reads the saved statuses; the monitor container does all the pinging.
+- [x] 🟢 **After logging out, the Back button showed the old dashboard** (from the browser's back-forward cache). The page now checks the session first and goes to the login page.
+- [x] 🟢 **A deleted account's changes showed as "System"** (and a manual "marked offline" could look like an alert). Each activity entry now keeps the person's name.
 - [ ] 🟢 **The sample data is made up.** 95 of the 96 sample devices have fixed, fake statuses. Replace them with your real devices (router, laptop, phone) set to Automatic (ping).
 
 ## 2. Test (not checked yet)
@@ -28,8 +30,8 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 - [ ] 🟡 **Uptime in more places:** an Uptime column on the Devices list, and a "least reliable devices" list on Reports.
 - [x] 🟡 **Offline alerts.** A toast on every page, a red count on the bell in the header (and in the tab title), and an alerts popup.
 - [ ] 🟡 **Email alerts** when a device goes offline, for when nobody has NetTrack open.
-- [ ] 🔴 **More than one user.** An Accounts page to add, edit and remove users, and make the Role field mean something (for example, an admin can change devices and a viewer can only look).
-- [ ] 🟡 **Login protection.** Lock the login for a few minutes after 5 wrong passwords, make the admin change `admin123` on first login, and sign out automatically after 30 minutes of no activity.
+- [x] 🔴 **More than one user.** Settings → Users lists every account with Add, Edit and Delete. Administrators can do everything, Viewers can only look, and the last Administrator can't be deleted.
+- [x] 🟡 **Login protection.** 5 wrong passwords lock the login for 15 minutes, and 30 minutes without activity signs you out.
 
 ## 4. Add — good improvements
 
@@ -44,8 +46,8 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 ## 5. Clean-up
 
 - [x] 🟢 **Remove the XAMPP leftovers** from `README.md` and the code comments.
-- [ ] 🟢 **Device types are written in two places** (`backend/src/devices.php` and `frontend/src/validation/device.js`). Send the list from the API so it lives in one place.
-- [ ] 🟢 **Hide `README.md` and `TODO.md` from the browser** with a `<Files>` rule in the root `.htaccess` (they're readable at `/README.md` now).
+- [x] 🟢 **Device types were written in three places.** They're now only in `frontend/src/validation/device-types.json`, which the backend reads too.
+- [x] 🟢 **Hide `README.md` and `TODO.md` from the browser.** The root `.htaccess` blocks every `.md` file.
 - [ ] 🟡 **Automated tests**, at least for the API: sign in, add a device, wrong data gets a 422, delete a device.
 - [ ] 🟢 **Only if you put it on a real server:** HTTPS, a custom 404 page, the right `timezone` in `backend/config/config.local.php` (it's `Asia/Manila` now), and real database passwords instead of the ones in `docker-compose.yml`.
 
@@ -54,5 +56,5 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 1. **Test** with real devices first, so you know what really happens on your network.
 2. ~~The quick fixes: restart policy, cache header, XAMPP clean-up, Phone/Laptop types and the port check.~~ Done.
 3. ~~History and uptime %, then offline alerts~~ Done.
-4. **Users and login protection.**
+4. ~~Login protection, then more than one user~~ Done.
 5. Everything else, as time allows.

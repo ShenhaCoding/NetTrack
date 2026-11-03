@@ -111,8 +111,8 @@ function deviceRow(device) {
                 <button class="icon-btn" type="button" data-menu-toggle aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${device.name}">${icon('more')}</button>
                 <div class="menu" role="menu" hidden>
                     <button type="button" role="menuitem" data-view-device>${icon('eye')}View</button>
-                    <a role="menuitem" href="${link(routes.deviceForm, { id: device.id })}">${icon('edit')}Edit</a>
-                    <button type="button" role="menuitem" class="danger" data-delete-device>${icon('trash')}Delete</button>
+                    <a role="menuitem" href="${link(routes.deviceForm, { id: device.id })}" data-admin-only>${icon('edit')}Edit</a>
+                    <button type="button" role="menuitem" class="danger" data-delete-device data-admin-only>${icon('trash')}Delete</button>
                 </div>
             </td>
         </tr>

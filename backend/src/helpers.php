@@ -25,6 +25,13 @@ function json_error(string $message, int $status, array $errors = []): never
 
 // ---- Requests ----
 
+// The 30-second refreshes send "X-NetTrack-Background: 1" when the user hasn't clicked or typed
+// since the last request (frontend/src/services/api.js). They don't count as activity.
+function is_background_request(): bool
+{
+    return ($_SERVER['HTTP_X_NETTRACK_BACKGROUND'] ?? '') === '1';
+}
+
 function request_method(): string
 {
     return $_SERVER['REQUEST_METHOD'] ?? 'GET';

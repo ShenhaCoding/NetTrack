@@ -10,7 +10,8 @@
 // When the form has mistakes the answer is 422: {"error": "...", "errors": {"ip_address": "..."}}.
 
 require __DIR__ . '/../src/bootstrap.php';
-$user = require_user();
+// Everyone may look; only Administrators may add, change or delete (Viewers get 403)
+$user = in_array(request_method(), ['POST', 'PUT', 'DELETE'], true) ? require_admin() : require_user();
 
 $id = isset($_GET['id']) ? (int) $_GET['id'] : null;
 

@@ -1,5 +1,6 @@
-// Settings with three tabs: About, Accounts and Credits (settings.html?tab=accounts).
-// Accounts saves the profile and the password through backend/api/account.php.
+// Settings with four tabs: About, Accounts, Users and Credits (settings.html?tab=accounts).
+// Accounts saves your own profile and password through backend/api/account.php.
+// Users (administrators only) is in settings-users.js.
 
 import { startPage } from '../components/layout.js';
 import { formValues, fillForm, showFieldErrors, clearFieldErrors, setBusy } from '../components/form.js';
@@ -8,8 +9,9 @@ import { api } from '../services/api.js';
 import { setUser } from '../context/user.js';
 import { validateProfile, validatePassword } from '../validation/account.js';
 import { routes, link } from '../routes/index.js';
+import { startUsersTab } from './settings-users.js';
 
-const TABS = ['about', 'accounts', 'credits'];
+const TABS = ['about', 'accounts', 'users', 'credits'];
 
 const profileForm = document.querySelector('[data-profile-form]');
 const passwordForm = document.querySelector('[data-password-form]');
@@ -95,3 +97,11 @@ passwordForm.addEventListener('submit', (event) => {
 showTab(tabFromAddress());
 const user = await startPage('settings');
 fillForm(profileForm, { username: user.username, email: user.email });
+
+if (user.is_admin) {
+    startUsersTab();
+} else if (tabFromAddress() === 'users') {
+    // Viewers don't have the Users tab
+    history.replaceState(null, '', link(routes.settings, { tab: 'accounts' }));
+    showTab('accounts');
+}

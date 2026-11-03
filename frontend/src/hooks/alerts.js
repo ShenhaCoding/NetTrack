@@ -15,7 +15,7 @@ export function useAlerts(onUpdate) {
         if (busy) return;
         busy = true;
         try {
-            onUpdate(await api.get('alerts.php'));
+            onUpdate(await api.refresh('alerts.php'));
         } catch {
             // offline or server stopped: try again next time
         } finally {

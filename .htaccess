@@ -12,16 +12,17 @@ Options -Indexes
 # Hide the git, editor and Claude folders (.git, .gitignore, .idea, .claude)
 RedirectMatch 404 /\.(git|idea|claude)
 
-# The Docker settings hold the development database passwords
-<Files "docker-compose.yml">
+# The Docker settings hold the development database passwords, and the notes (README.md,
+# TODO.md) are for the team, not for everyone on the network
+<FilesMatch "^(docker-compose\.yml|.+\.md)$">
     Require all denied
-</Files>
+</FilesMatch>
 
 # Make the browser ask for a newer copy of the pages, styles and scripts every time,
 # so a normal refresh shows code changes (no Ctrl+F5). Unchanged files still come
 # from the browser's cache (the server just answers "304 Not Modified").
 <IfModule mod_headers.c>
-    <FilesMatch "\.(html|css|js|svg)$">
+    <FilesMatch "\.(html|css|js|json|svg)$">
         Header set Cache-Control "no-cache"
     </FilesMatch>
 </IfModule>

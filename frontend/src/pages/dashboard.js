@@ -17,6 +17,5 @@ function show(data) {
     activity.update(data.activity);
 }
 
-// The first numbers come without pinging (fast); the live updates then ping the devices that are due.
-await startPage('dashboard', async () => show(await api.get('status.php', { ping: 0 })));
+await startPage('dashboard', async () => show(await api.get('status.php')));
 useLiveStatus({ onUpdate: show });

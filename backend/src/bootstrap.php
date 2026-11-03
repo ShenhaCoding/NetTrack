@@ -14,6 +14,7 @@ date_default_timezone_set($config['timezone']);
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/db.php';
 require __DIR__ . '/auth.php';
+require __DIR__ . '/users.php';
 require __DIR__ . '/devices.php';
 require __DIR__ . '/activity.php';
 require __DIR__ . '/history.php';
@@ -29,6 +30,8 @@ if (PHP_SAPI !== 'cli') {
 
     // SameSite=Lax: the browser doesn't send the session cookie with requests from other websites.
     session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
+    // Keep sessions on disk longer than the idle sign-out, so that sign-out is what ends them
+    ini_set('session.gc_maxlifetime', (string) ($config['login']['idle_minutes'] * 60 + 3600));
     session_start();
 
     // CSRF protection: changes (POST, PUT, DELETE) must be sent as JSON. A form on another

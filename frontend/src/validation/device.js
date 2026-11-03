@@ -1,7 +1,12 @@
 // Device lists and the Add/Edit form checks. They match backend/src/devices.php, so most mistakes
 // show up before anything is sent. The server checks everything again (and also that the IP is free).
 
-export const DEVICE_TYPES = ['Router', 'Switch', 'Access Point', 'Server', 'PC', 'Laptop', 'Phone', 'Printer', 'Other'];
+// The device types, with their name on Reports and their bar colour. The backend reads the same
+// file (device_types() in backend/src/devices.php), so a new type only needs adding there.
+import TYPES from './device-types.json' with { type: 'json' };
+
+export const DEVICE_TYPES = TYPES.map((type) => type.name);
+export const TYPE_DETAILS = Object.fromEntries(TYPES.map((type) => [type.name, type])); // 'Router' -> { plural, color }
 
 export const DEVICE_STATUSES = {
     online: 'Online',

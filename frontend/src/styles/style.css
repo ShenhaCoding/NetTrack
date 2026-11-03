@@ -55,6 +55,16 @@
     display: none !important;
 }
 
+/* Shown from the browser's back-forward cache: hidden until the session is checked (layout.js) */
+.is-checking {
+    visibility: hidden;
+}
+
+/* Viewers can only look: the Add, Edit and Delete buttons are hidden (the server refuses them too) */
+.is-viewer [data-admin-only] {
+    display: none !important;
+}
+
 body {
     margin: 0;
     background: var(--bg);
@@ -1387,6 +1397,77 @@ a.page-link:hover {
     margin: -12px 0 18px;
     color: var(--text-muted);
     font-size: 13px;
+}
+
+/* Settings -> Users: the accounts table and its Add / Edit popup */
+
+.users-table td {
+    vertical-align: middle;
+}
+
+.user-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.user-cell small {
+    display: block;
+    color: var(--text-muted);
+    font-size: 11.5px;
+}
+
+/* The settings panel is narrow: long emails wrap after the @, and role badges are only as wide as the word */
+.users-table .user-email {
+    white-space: normal;
+}
+
+.users-table .badge {
+    min-width: 0;
+    padding: 5px 9px;
+}
+
+.users-table th,
+.users-table td {
+    padding-right: 8px;
+    padding-left: 8px;
+}
+
+.avatar-sm {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.tag {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--sky-soft);
+    color: var(--navy-dark);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.badge-admin { background: var(--sky-soft); color: var(--navy-dark); }
+.badge-viewer { background: var(--surface-muted); color: var(--text-muted); }
+
+.icon-btn-danger:hover {
+    background: var(--offline-soft);
+    color: var(--danger);
+}
+
+.icon-btn:disabled {
+    opacity: .35;
+    cursor: not-allowed;
+}
+
+.modal-fields {
+    display: grid;
+    gap: 14px;
+    margin-top: 22px;
 }
 
 .panel {

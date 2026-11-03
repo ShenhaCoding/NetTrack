@@ -37,7 +37,7 @@ function deviceGone(error) {
 
 async function load() {
     const [status, device] = await Promise.all([
-        api.get('status.php', { ping: 0 }),
+        api.get('status.php'),
         id ? api.get('devices.php', { id }).then((data) => data.device, deviceGone) : null,
     ]);
     cards.update(status.counts);
@@ -79,4 +79,9 @@ form.addEventListener('submit', async (event) => {
     }
 });
 
-await startPage('devices', load);
+const user = await startPage('devices', load);
+if (!user.is_admin) {
+    // Viewers can only look (the server refuses their changes too)
+    flash('Only administrators can add or edit devices.', 'error');
+    goTo(routes.devices);
+}

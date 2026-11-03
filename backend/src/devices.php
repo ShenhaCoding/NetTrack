@@ -1,8 +1,16 @@
 <?php
 // Everything about devices: counts, search, saving and deleting.
 
-// The pages use the same lists and checks: keep frontend/src/validation/device.js in step.
-const DEVICE_TYPES = ['Router', 'Switch', 'Access Point', 'Server', 'PC', 'Laptop', 'Phone', 'Printer', 'Other'];
+// The pages use the same checks: keep frontend/src/validation/device.js in step.
+
+// The device types come from frontend/src/validation/device-types.json, which the pages use too,
+// so a new type only needs adding in that one file.
+function device_types(): array
+{
+    static $types = null;
+    $file = dirname(BACKEND) . '/frontend/src/validation/device-types.json';
+    return $types ??= array_column(json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR), 'name');
+}
 
 const DEVICE_STATUSES = [
     'online'      => 'Online',
@@ -22,7 +30,7 @@ function status_counts(): array
 
 function counts_by_type(): array
 {
-    $counts = array_fill_keys(DEVICE_TYPES, 0);
+    $counts = array_fill_keys(device_types(), 0);
     foreach (db()->query('SELECT type, COUNT(*) AS n FROM devices GROUP BY type') as $row) {
         $counts[$row['type']] = (int) $row['n'];
     }
@@ -43,7 +51,7 @@ function search_devices(array $filters, int $page, int $perPage): array
         $where[] = 'status = ?';
         $params[] = $filters['status'];
     }
-    if (in_array($filters['type'], DEVICE_TYPES, true)) {
+    if (in_array($filters['type'], device_types(), true)) {
         $where[] = 'type = ?';
         $params[] = $filters['type'];
     }
@@ -100,7 +108,7 @@ function validate_device(array $input, ?array $existing = null): array
         $errors['name'] = 'Keep the name under 100 characters.';
     }
 
-    if (!in_array($data['type'], DEVICE_TYPES, true)) {
+    if (!in_array($data['type'], device_types(), true)) {
         $errors['type'] = 'Choose a device type.';
     }
 

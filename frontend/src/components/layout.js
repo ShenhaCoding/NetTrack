@@ -33,9 +33,11 @@ export async function startPage(activeNav, load = async () => {}) {
 
     renderSidebar(activeNav);
     renderAccount();
+    recheckWhenRestored();
     const alerts = renderAlerts();
     const remembered = rememberedUser();
     if (remembered) showUser(remembered);
+    else document.body.classList.add('is-checking'); // e.g. just logged out: show nothing until the server answers
 
     let loadError = null;
     let user;
@@ -46,10 +48,12 @@ export async function startPage(activeNav, load = async () => {}) {
         ]);
     } catch (error) {
         // e.g. the database is down: say so instead of an empty page
+        document.body.classList.remove('is-checking');
         showStartError(error);
         return new Promise(() => {}); // the rest of the page can't work without a user
     }
 
+    document.body.classList.remove('is-checking');
     showUser(user);
     onUserChange((changed) => changed && showUser(changed));
     showFlash();
@@ -61,6 +65,27 @@ export async function startPage(activeNav, load = async () => {}) {
 function showStartError(error) {
     const main = document.querySelector('.main');
     render(main, html`<div class="alert" role="alert">${icon('alert')}${error.message}</div>`);
+}
+
+// The browser's Back and Forward buttons can show a page straight from memory (the back-forward
+// cache) without running it again, for example the dashboard after logging out. So the page is
+// hidden when it's left, and when it comes back that way it's only shown again once the server
+// says someone is still signed in. Otherwise api.js goes to the login page.
+function recheckWhenRestored() {
+    window.addEventListener('pagehide', () => document.body.classList.add('is-checking'));
+    window.addEventListener('pageshow', async (event) => {
+        if (!event.persisted) {
+            document.body.classList.remove('is-checking');
+            return;
+        }
+        document.body.classList.add('is-checking');
+        try {
+            await requireUser();
+        } catch {
+            // the server can't be reached: show the page as it was
+        }
+        document.body.classList.remove('is-checking');
+    });
 }
 
 function renderSidebar(activeNav) {
@@ -143,7 +168,9 @@ function renderAccount() {
 }
 
 // Every [data-user="name"] (or username, email, role, initial) on the page shows that detail.
+// A Viewer doesn't see the buttons marked data-admin-only (Add, Edit, Delete): see style.css.
 function showUser(user) {
+    document.body.classList.toggle('is-viewer', user.is_admin === false);
     document.querySelectorAll('[data-user]').forEach((element) => {
         const value = user[element.dataset.user] ?? '';
         if (element instanceof HTMLInputElement) element.value = value;

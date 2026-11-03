@@ -35,7 +35,7 @@
                     <h2>Device Inventory</h2>
                     <p>Routers, switches, access points, servers, PCs and printers.</p>
                 </div>
-                <a class="btn btn-primary" href="device-form.html"><span data-icon="plus"></span>Add device</a>
+                <a class="btn btn-primary" href="device-form.html" data-admin-only><span data-icon="plus"></span>Add device</a>
             </div>
 
             <!-- The dropdown choices come from src/validation/device.js -->
@@ -87,7 +87,7 @@
                 <span data-icon="devices"></span>
                 <h3>No devices yet</h3>
                 <p>Add your first router, switch or PC to start tracking it.</p>
-                <a class="btn btn-primary" href="device-form.html"><span data-icon="plus"></span>Add device</a>
+                <a class="btn btn-primary" href="device-form.html" data-admin-only><span data-icon="plus"></span>Add device</a>
             </div>
         </section>
     </main>
@@ -120,7 +120,7 @@
     </div>
     <div class="modal-actions">
         <button class="btn btn-secondary" type="button" data-close-modal>Close</button>
-        <a class="btn btn-primary" href="device-form.html" data-field="edit_url"><span data-icon="edit"></span>Edit device</a>
+        <a class="btn btn-primary" href="device-form.html" data-field="edit_url" data-admin-only><span data-icon="edit"></span>Edit device</a>
     </div>
 </dialog>
 

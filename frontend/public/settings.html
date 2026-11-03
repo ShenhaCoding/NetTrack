@@ -9,8 +9,9 @@
     <script type="module" src="../src/pages/settings.js"></script>
 </head>
 <body>
-<!-- Settings with three tabs: About, Accounts and Credits (settings.html?tab=accounts).
-     The sidebar and the account chip are added by src/components/layout.js -->
+<!-- Settings with four tabs: About, Accounts (your own), Users (every account, administrators only)
+     and Credits (settings.html?tab=users). The sidebar and the account chip are added by
+     src/components/layout.js -->
 <div class="app">
     <main class="main">
         <header class="topbar">
@@ -33,6 +34,7 @@
                 <nav aria-label="Settings">
                     <a class="settings-link" href="?tab=about" data-tab="about" data-keywords="version system information"><span data-icon="info"></span>About</a>
                     <a class="settings-link" href="?tab=accounts" data-tab="accounts" data-keywords="profile username email password security"><span data-icon="user"></span>Accounts</a>
+                    <a class="settings-link" href="?tab=users" data-tab="users" data-keywords="users accounts people team add delete role administrator viewer access" data-admin-only><span data-icon="shield"></span>Users</a>
                     <a class="settings-link" href="?tab=credits" data-tab="credits" data-keywords="team developers group members"><span data-icon="users"></span>Credits</a>
                 </nav>
             </aside>
@@ -127,6 +129,33 @@
                 <p class="note"><span data-icon="info"></span>Keep your account secure. Use a strong password and don't share your login details.</p>
             </section>
 
+            <!-- Filled by src/pages/settings-users.js -->
+            <section class="card" data-tab-panel="users" data-admin-only hidden>
+                <div class="card-head">
+                    <div>
+                        <h2 class="settings-title">User Accounts</h2>
+                        <p class="settings-subtitle">Everyone who can sign in to NetTrack, and what they may do.</p>
+                    </div>
+                    <button class="btn btn-primary" type="button" data-add-user><span data-icon="plus"></span>Add account</button>
+                </div>
+                <div class="table-wrap">
+                    <table class="table users-table">
+                        <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th class="col-actions">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody data-user-rows>
+                        <tr><td colspan="4" class="muted">Loading accounts…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="note"><span data-icon="info"></span>Administrators can add, edit and delete devices and accounts. Viewers can only look. NetTrack always keeps at least one Administrator.</p>
+            </section>
+
             <section class="card" data-tab-panel="credits" hidden>
                 <h2 class="settings-title">Credits</h2>
                 <p class="settings-subtitle">Meet the team behind NetTrack</p>
@@ -165,5 +194,60 @@
         </div>
     </main>
 </div>
+
+<dialog class="modal" id="user-modal" aria-labelledby="user-modal-title">
+    <form method="post" data-user-form novalidate>
+        <button class="icon-btn modal-close" type="button" data-close-modal aria-label="Close"><span data-icon="x"></span></button>
+        <div class="modal-icon modal-icon-view"><span data-icon="user"></span></div>
+        <h2 id="user-modal-title" data-user-modal-title>Add account</h2>
+        <div class="modal-fields">
+            <div class="field">
+                <label for="user-username">Username</label>
+                <input id="user-username" name="username" autocomplete="off" maxlength="50">
+            </div>
+            <div class="field">
+                <label for="user-email">Email address</label>
+                <input id="user-email" name="email" type="email" autocomplete="off">
+            </div>
+            <div class="field">
+                <label for="user-role">Role</label>
+                <select id="user-role" name="role" aria-describedby="user-role-hint"></select>
+                <p class="field-hint" id="user-role-hint" data-role-hint></p>
+            </div>
+            <div class="field">
+                <label for="user-password">Password</label>
+                <div class="password-field">
+                    <input id="user-password" name="password" type="password" autocomplete="new-password" aria-describedby="user-password-hint">
+                    <button class="icon-btn" type="button" data-toggle-password aria-label="Show password"><span data-icon="eye"></span></button>
+                </div>
+                <p class="field-hint" id="user-password-hint" data-password-hint>At least 8 characters.</p>
+            </div>
+            <div class="field">
+                <label for="user-confirm-password">Confirm password</label>
+                <div class="password-field">
+                    <input id="user-confirm-password" name="confirm_password" type="password" autocomplete="new-password">
+                    <button class="icon-btn" type="button" data-toggle-password aria-label="Show password"><span data-icon="eye"></span></button>
+                </div>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" type="button" data-close-modal>Cancel</button>
+            <button class="btn btn-primary" type="submit" data-busy-label="Saving…">Save account</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="modal" id="delete-user-modal" aria-labelledby="delete-user-title">
+    <form data-delete-user-form>
+        <button class="icon-btn modal-close" type="button" data-close-modal aria-label="Close"><span data-icon="x"></span></button>
+        <div class="modal-icon modal-icon-delete"><span data-icon="trash"></span></div>
+        <h2 id="delete-user-title">Delete account</h2>
+        <p class="modal-sub" data-delete-user-text></p>
+        <div class="modal-actions modal-actions-split">
+            <button class="btn btn-secondary" type="button" data-close-modal>Cancel</button>
+            <button class="btn btn-danger" type="submit" data-busy-label="Deleting…"><span data-icon="trash"></span>Delete</button>
+        </div>
+    </form>
+</dialog>
 </body>
 </html>

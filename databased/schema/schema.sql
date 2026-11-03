@@ -10,6 +10,7 @@
 CREATE DATABASE IF NOT EXISTS nettrack CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE nettrack;
 
+DROP TABLE IF EXISTS login_attempts;
 DROP TABLE IF EXISTS status_changes;
 DROP TABLE IF EXISTS activity_logs;
 DROP TABLE IF EXISTS status_snapshots;
@@ -50,6 +51,7 @@ CREATE TABLE devices (
 CREATE TABLE activity_logs (
     id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     user_id    INT UNSIGNED NULL,                       -- NULL = done automatically by NetTrack
+    user_name  VARCHAR(50)  NULL,                       -- who did it, kept when that account is deleted
     device_id  INT UNSIGNED NULL,
     action     VARCHAR(20)  NOT NULL,                   -- added, updated, deleted, online, offline, maintenance
                                                         -- (online/offline with no user = an alert, see backend/src/activity.php)
@@ -70,6 +72,15 @@ CREATE TABLE status_changes (
     changed_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_status_changes_device (device_id, changed_at),
     CONSTRAINT fk_status_change_device FOREIGN KEY (device_id) REFERENCES devices (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Wrong passwords on the login page, so the login can be locked after too many
+-- (see "Login protection" in backend/src/auth.php)
+CREATE TABLE login_attempts (
+    id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    login        VARCHAR(120) NOT NULL,   -- the account's username, or what was typed when no account matches
+    attempted_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_login_attempts (login, attempted_at)
 ) ENGINE=InnoDB;
 
 -- Device counts for each day, used by the "Device status over time" chart

@@ -32,5 +32,12 @@ return [
         'ports'            => [80, 443, 22, 135, 445, 3389, 9100, 62078],
     ],
 
+    // Login protection (see backend/src/auth.php)
+    'login' => [
+        'max_tries'    => 5,  // this many wrong passwords...
+        'lock_minutes' => 15, // ...within this many minutes lock the login for this long
+        'idle_minutes' => 30, // sign out after this long without any clicks or typing
+    ],
+
     'devices_per_page' => 10,
 ];
