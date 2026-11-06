@@ -41,6 +41,7 @@ CREATE TABLE devices (
     status          ENUM('online', 'offline', 'maintenance') NOT NULL DEFAULT 'offline',
     auto_check      TINYINT(1)   NOT NULL DEFAULT 1,    -- 1 = NetTrack pings it and sets the status
     last_checked_at DATETIME     NULL,                  -- last automatic ping
+    response_ms     DECIMAL(7,1) NULL,                  -- how fast it answered then (null = no answer)
     created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_devices_status (status),

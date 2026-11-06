@@ -18,6 +18,7 @@ require __DIR__ . '/devices.php';
 require __DIR__ . '/activity.php';
 require __DIR__ . '/history.php';
 require __DIR__ . '/monitor.php';
+require __DIR__ . '/scan.php';
 
 if (PHP_SAPI !== 'cli') {
     // Errors are sent as JSON too, so pages can show a message.

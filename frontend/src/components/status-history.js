@@ -61,8 +61,8 @@ function historyView(history) {
 
 const badge = (status) => html`<span class="badge badge-${status}">${DEVICE_STATUSES[status]}</span>`;
 
-// Green from 99%, yellow from 95%, red below
-function uptimeClass(uptime) {
+// Green from 99%, yellow from 95%, red below (also used by the Devices list and Reports)
+export function uptimeClass(uptime) {
     if (uptime === null) return '';
     return uptime >= 99 ? 'uptime-good' : uptime >= 95 ? 'uptime-fair' : 'uptime-poor';
 }

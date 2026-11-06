@@ -5,7 +5,8 @@
 import { startPage } from '../components/layout.js';
 import { statCards } from '../components/stat-cards.js';
 import { pagination } from '../components/pagination.js';
-import { statusHistory } from '../components/status-history.js';
+import { statusHistory, uptimeClass } from '../components/status-history.js';
+import { startNetworkScan } from './devices-scan.js';
 import { closeMenu } from '../components/menu.js';
 import { setBusy } from '../components/form.js';
 import { showToast } from '../components/toast.js';
@@ -98,6 +99,18 @@ function statusBadge(status) {
     return html`<span class="badge badge-${status}" data-status-badge>${DEVICE_STATUSES[status] ?? status}</span>`;
 }
 
+// "2 mins ago" and, when it answered, how fast: "· 12 ms"
+function lastChecked(device) {
+    return html`${device.last_checked}${device.response && html` <span class="response">· ${device.response}</span>`}`;
+}
+
+// The 7-day uptime, coloured like in the View popup
+function uptimeCell(uptime) {
+    return uptime === null || uptime === undefined
+        ? html`<span class="muted">—</span>`
+        : html`<strong class="${uptimeClass(uptime)}">${uptime}%</strong>`;
+}
+
 function deviceRow(device) {
     return html`
         <tr data-device-id="${device.id}">
@@ -106,7 +119,8 @@ function deviceRow(device) {
             <td class="mono">${device.ip_address}</td>
             <td>${device.location}</td>
             <td>${statusBadge(device.status)}</td>
-            <td class="muted" data-last-checked>${device.last_checked}</td>
+            <td>${uptimeCell(device.uptime)}</td>
+            <td class="muted" data-last-checked>${lastChecked(device)}</td>
             <td class="col-actions">
                 <button class="icon-btn" type="button" data-menu-toggle aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${device.name}">${icon('more')}</button>
                 <div class="menu" role="menu" hidden>
@@ -246,7 +260,8 @@ deleteForm.addEventListener('submit', async (event) => {
 // ---- Start ----
 
 showQueryInControls();
-await startPage('devices', loadDevices);
+const user = await startPage('devices', loadDevices);
+if (user.is_admin) startNetworkScan();
 
 useLiveStatus({
     deviceIds: () => [...devices.keys()],
@@ -257,7 +272,7 @@ useLiveStatus({
             if (!row) continue;
             devices.set(device.id, device);
             row.querySelector('[data-status-badge]').outerHTML = String(statusBadge(device.status));
-            row.querySelector('[data-last-checked]').textContent = device.last_checked;
+            render(row.querySelector('[data-last-checked]'), lastChecked(device));
         }
     },
 });

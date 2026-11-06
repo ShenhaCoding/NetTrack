@@ -12,23 +12,73 @@ function log_activity(?int $userId, string $action, string $message, ?int $devic
         ->execute([$userId, $userId, $deviceId, $action, $message]);
 }
 
+const ACTIVITY_ACTIONS = ['added', 'updated', 'deleted', 'online', 'offline', 'maintenance'];
+
+// Current account name, or the saved one if the account is gone
+const ACTIVITY_SELECT = 'SELECT a.id, a.action, a.message, a.created_at, COALESCE(u.username, a.user_name) AS username
+                         FROM activity_logs a
+                         LEFT JOIN users u ON u.id = a.user_id';
+
 function recent_activity(int $limit = 6): array
 {
-    // Current account name, or the saved one if the account is gone
-    $rows = db()->query(
-        'SELECT a.action, a.message, a.created_at, COALESCE(u.username, a.user_name) AS username
-         FROM activity_logs a
-         LEFT JOIN users u ON u.id = a.user_id
-         ORDER BY a.created_at DESC, a.id DESC
-         LIMIT ' . (int) $limit
-    )->fetchAll();
+    $rows = db()->query(ACTIVITY_SELECT . ' ORDER BY a.created_at DESC, a.id DESC LIMIT ' . (int) $limit)->fetchAll();
+    return array_map('activity_to_array', $rows);
+}
 
-    return array_map(fn($row) => [
+// The Activity page: search, filter and split into pages.
+// $filters = q (text in the message), action, by ('people' or 'system').
+function search_activity(array $filters, int $page, int $perPage): array
+{
+    $where = [];
+    $params = [];
+
+    if ($filters['q'] !== '') {
+        $where[] = 'a.message LIKE ?';
+        $params[] = '%' . $filters['q'] . '%';
+    }
+    if (in_array($filters['action'], ACTIVITY_ACTIONS, true)) {
+        $where[] = 'a.action = ?';
+        $params[] = $filters['action'];
+    }
+    if ($filters['by'] === 'system') {
+        $where[] = 'a.user_id IS NULL AND a.user_name IS NULL';
+    } elseif ($filters['by'] === 'people') {
+        $where[] = '(a.user_id IS NOT NULL OR a.user_name IS NOT NULL)';
+    }
+    $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+
+    $count = db()->prepare("SELECT COUNT(*) FROM activity_logs a $whereSql");
+    $count->execute($params);
+    $total = (int) $count->fetchColumn();
+
+    $pages = max(1, (int) ceil($total / $perPage));
+    $page = min(max(1, $page), $pages);
+    $offset = ($page - 1) * $perPage;
+
+    $stmt = db()->prepare(ACTIVITY_SELECT . " $whereSql ORDER BY a.created_at DESC, a.id DESC LIMIT $perPage OFFSET $offset");
+    $stmt->execute($params);
+
+    return [
+        'items' => array_map('activity_to_array', $stmt->fetchAll()),
+        'total' => $total,
+        'page'  => $page,
+        'pages' => $pages,
+        'from'  => $total ? $offset + 1 : 0,
+        'to'    => min($offset + $perPage, $total),
+    ];
+}
+
+// One activity entry for the pages.
+function activity_to_array(array $row): array
+{
+    return [
+        'id'      => (int) $row['id'],
         'action'  => $row['action'],
         'message' => $row['message'],
         'time'    => time_ago($row['created_at']),
+        'when'    => when_label(strtotime($row['created_at'])),
         'by'      => $row['username'] ? ucfirst($row['username']) : 'System',
-    ], $rows);
+    ];
 }
 
 // ---- Alerts: the bell in the page header ----

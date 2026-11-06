@@ -24,15 +24,8 @@ function device_history(int $deviceId): array
     $now = time();
     $start = $now - UPTIME_DAYS * 86400;
     $periods = status_periods($deviceId, $start, $now);
-
-    // Uptime = online time / (online + offline time). Maintenance doesn't count.
-    $seconds = ['online' => 0, 'offline' => 0, 'maintenance' => 0];
-    foreach ($periods as $period) {
-        $seconds[$period['status']] += $period['to'] - $period['from'];
-    }
-    $counted = $seconds['online'] + $seconds['offline'];
-    // Rounded down, so a short outage shows 99.9%, not 100%
-    $uptime = $counted ? floor($seconds['online'] / $counted * 1000) / 10 : null;
+    $seconds = time_per_status($periods);
+    $uptime = uptime_percent($seconds);
 
     // Timeline: one colored part per period, grey where there's no history yet
     $tracked = $periods ? $periods[0]['from'] : $now;
@@ -56,6 +49,66 @@ function device_history(int $deviceId): array
         'timeline'    => $timeline,
         'changes'     => $changes,
     ];
+}
+
+// Seconds online, offline and in maintenance in $periods.
+function time_per_status(array $periods): array
+{
+    $seconds = ['online' => 0, 'offline' => 0, 'maintenance' => 0];
+    foreach ($periods as $period) {
+        $seconds[$period['status']] += $period['to'] - $period['from'];
+    }
+    return $seconds;
+}
+
+// Uptime = online time / (online + offline time); maintenance doesn't count.
+// Rounded down, so a short outage shows 99.9%, not 100%. null = nothing to count.
+function uptime_percent(array $seconds): ?float
+{
+    $counted = $seconds['online'] + $seconds['offline'];
+    return $counted ? floor($seconds['online'] / $counted * 1000) / 10 : null;
+}
+
+// One device's uptime for the last 7 days (the Uptime column on the Devices list).
+function device_uptime(int $deviceId): ?float
+{
+    $now = time();
+    return uptime_percent(time_per_status(status_periods($deviceId, $now - UPTIME_DAYS * 86400, $now)));
+}
+
+// Devices that went offline in the last 7 days, least reliable first (for Reports).
+function least_reliable_devices(int $limit = 5): array
+{
+    $now = time();
+    $start = $now - UPTIME_DAYS * 86400;
+
+    // A change to offline counts as an outage, except a device's very first status
+    $stmt = db()->prepare("SELECT d.id, d.name, d.type, d.status, COUNT(*) AS outages
+                           FROM status_changes s
+                           JOIN devices d ON d.id = s.device_id
+                           WHERE s.status = 'offline' AND s.changed_at >= ?
+                             AND EXISTS (SELECT 1 FROM status_changes p
+                                         WHERE p.device_id = s.device_id AND p.changed_at < s.changed_at)
+                           GROUP BY d.id, d.name, d.type, d.status");
+    $stmt->execute([date('Y-m-d H:i:s', $start)]);
+
+    $devices = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $seconds = time_per_status(status_periods((int) $row['id'], $start, $now));
+        $devices[] = [
+            'id'       => (int) $row['id'],
+            'name'     => $row['name'],
+            'type'     => $row['type'],
+            'status'   => $row['status'],
+            'outages'  => (int) $row['outages'],
+            'downtime' => duration_label($seconds['offline']),
+            'uptime'   => uptime_percent($seconds),
+        ];
+    }
+
+    // Lowest uptime first, then the most outages
+    usort($devices, fn($a, $b) => [$a['uptime'] ?? 101, -$a['outages']] <=> [$b['uptime'] ?? 101, -$b['outages']]);
+    return array_slice($devices, 0, $limit);
 }
 
 // The device's statuses between $start and $end: [['status', 'from', 'to'], ...].

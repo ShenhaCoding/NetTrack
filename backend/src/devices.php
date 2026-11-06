@@ -194,6 +194,18 @@ function last_checked_label(array $device): string
     return $device['auto_check'] ? time_ago($device['last_checked_at']) : 'Manual';
 }
 
+// How fast it answered the last ping: "12 ms", "3.4 ms" or "<1 ms".
+// Empty for manual devices and when it didn't answer.
+function response_label(array $device): string
+{
+    $ms = $device['response_ms'] ?? null;
+    if (!$device['auto_check'] || $ms === null) {
+        return '';
+    }
+    $ms = (float) $ms;
+    return $ms < 1 ? '<1 ms' : ($ms < 10 ? round($ms, 1) : round($ms)) . ' ms';
+}
+
 // One device as JSON, used by the table, the popups and the Edit form.
 function device_to_array(array $device): array
 {
@@ -211,6 +223,7 @@ function device_to_array(array $device): array
         'auto_check'   => (bool) $device['auto_check'],
         'monitoring'   => $device['auto_check'] ? 'Automatic (ping every minute)' : 'Manual',
         'last_checked' => last_checked_label($device),
+        'response'     => response_label($device),
         'added'        => date('M j, Y', strtotime($device['created_at'])),
     ];
 }

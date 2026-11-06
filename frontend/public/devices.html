@@ -35,7 +35,10 @@
                     <h2>Device Inventory</h2>
                     <p>Routers, switches, access points, servers, PCs and printers.</p>
                 </div>
-                <a class="btn btn-primary" href="device-form.html" data-admin-only><span data-icon="plus"></span>Add device</a>
+                <div class="card-actions" data-admin-only>
+                    <button class="btn btn-secondary" type="button" data-open-modal="scan-modal" data-start-scan><span data-icon="radar"></span>Scan network</button>
+                    <a class="btn btn-primary" href="device-form.html"><span data-icon="plus"></span>Add device</a>
+                </div>
             </div>
 
             <!-- The dropdown choices come from src/validation/device.js -->
@@ -66,6 +69,7 @@
                             <th>IP address</th>
                             <th>Location</th>
                             <th>Status</th>
+                            <th title="Online time in the last 7 days">Uptime</th>
                             <th>Last checked</th>
                             <th class="col-actions">Actions</th>
                         </tr>
@@ -107,6 +111,7 @@
             <dt>Status</dt><dd><span data-field="status"></span></dd>
             <dt>Status check</dt><dd data-field="monitoring"></dd>
             <dt>Last checked</dt><dd data-field="last_checked"></dd>
+            <dt>Response time</dt><dd data-field="response"></dd>
             <dt>Manufacturer</dt><dd data-field="manufacturer"></dd>
             <dt>Notes</dt><dd data-field="notes"></dd>
             <dt>Added</dt><dd data-field="added"></dd>
@@ -122,6 +127,24 @@
         <button class="btn btn-secondary" type="button" data-close-modal>Close</button>
         <a class="btn btn-primary" href="device-form.html" data-field="edit_url" data-admin-only><span data-icon="edit"></span>Edit device</a>
     </div>
+</dialog>
+
+<!-- Scan network (administrators only): filled by src/pages/devices-scan.js -->
+<dialog class="modal modal-wide" id="scan-modal" aria-labelledby="scan-title">
+    <button class="icon-btn modal-close" type="button" data-close-modal aria-label="Close"><span data-icon="x"></span></button>
+    <div class="modal-icon modal-icon-view"><span data-icon="radar"></span></div>
+    <h2 id="scan-title">Scan network</h2>
+    <p class="modal-sub">Find the devices on your network that answer ping or a usual port.</p>
+    <form class="scan-form" data-scan-form novalidate>
+        <div class="field">
+            <label for="scan-network">Network</label>
+            <input id="scan-network" name="network" placeholder="192.168.1.0/24" autocomplete="off" aria-describedby="scan-hint">
+            <p class="field-hint" id="scan-hint">A /24 network has 254 addresses and takes about 10 seconds.</p>
+        </div>
+        <button class="btn btn-primary" type="submit" data-busy-label="Scanning…"><span data-icon="radar"></span>Scan</button>
+    </form>
+    <div class="scan-results" data-scan-results></div>
+    <p class="note"><span data-icon="info"></span>MAC addresses can't be read from inside Docker: type them in when you add a device.</p>
 </dialog>
 
 <dialog class="modal" id="delete-modal" aria-labelledby="delete-title">

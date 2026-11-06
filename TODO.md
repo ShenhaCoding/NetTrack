@@ -27,7 +27,7 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 ## 3. Add — most important
 
 - [x] 🔴 **Per-device history and uptime %.** Every status change is saved in `status_changes`. The View popup shows "Online for 3 hrs", the 7-day uptime with a timeline, and the latest changes.
-- [ ] 🟡 **Uptime in more places:** an Uptime column on the Devices list, and a "least reliable devices" list on Reports.
+- [x] 🟡 **Uptime in more places:** an Uptime column on the Devices list, and "Least reliable devices" on Reports.
 - [x] 🟡 **Offline alerts.** A toast on every page, a red count on the bell in the header (and in the tab title), and an alerts popup.
 - [ ] 🟡 **Email alerts** when a device goes offline, for when nobody has NetTrack open.
 - [x] 🔴 **More than one user.** Settings → Users lists every account with Add, Edit and Delete. Administrators can do everything, Viewers can only look, and the last Administrator can't be deleted.
@@ -36,9 +36,9 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 ## 4. Add — good improvements
 
 - [x] 🟢 **"Phone" and "Laptop" device types**, with their own colours on Reports and Apple, Samsung, Xiaomi and Asus in the Manufacturer suggestions.
-- [ ] 🔴 **"Scan network" button.** Ping every address on your Wi-Fi (for example `192.168.100.1`–`254`), list the ones that answer, and add any of them with one click. It finds IP addresses only; the MAC address is still typed in by hand, because Docker can't see it.
-- [ ] 🟢 **Ping response time** (ms) for each device, shown in the list and the View popup.
-- [ ] 🟡 **Full activity log page.** The dashboard only shows the last 6 changes. Add a page with all of them, plus search and pages.
+- [x] 🔴 **"Scan network" button.** On the Devices page: finds every device that answers on a network (a /24 in about 10 seconds) and adds new ones with one click. MAC addresses are still typed in by hand.
+- [x] 🟢 **Ping response time** (ms) for each device, shown in the list, the View popup, the save message and Scan network.
+- [x] 🟡 **Full activity log page.** Activity in the sidebar: every change with search, filters (what, who) and pages.
 - [ ] 🟡 **Devices list extras:** sort by clicking a column header, choose rows per page, and delete several devices at once.
 - [ ] 🟡 **Import and export devices** as a CSV file (Excel can open it).
 - [ ] 🟡 **Reports extras:** choose a date range, export to CSV/PDF, and draw the Offline and Maintenance lines on the chart too.

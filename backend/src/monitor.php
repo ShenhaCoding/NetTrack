@@ -40,20 +40,20 @@ function run_status_checks(): int
 function check_devices(array $devices): void
 {
     $ips = array_column($devices, 'ip_address', 'id');
-    $replied = ping_many($ips);
+    $ms = ping_many($ips); // response time, or null = no answer
 
     // Windows PCs and many printers block ping:
     // try their usual ports before calling them Offline.
-    foreach (open_port_many(array_diff_key($ips, array_filter($replied))) as $id => $open) {
-        $replied[$id] = $open;
+    foreach (open_port_many(array_diff_key($ips, answered($ms))) as $id => $portMs) {
+        $ms[$id] = $portMs;
     }
 
-    $update = db()->prepare("UPDATE devices SET status = ?, last_checked_at = NOW()
+    $update = db()->prepare("UPDATE devices SET status = ?, response_ms = ?, last_checked_at = NOW()
                              WHERE id = ? AND auto_check = 1 AND status <> 'maintenance'");
 
     foreach ($devices as $device) {
-        $status = $replied[$device['id']] ? 'online' : 'offline';
-        $update->execute([$status, $device['id']]);
+        $status = $ms[$device['id']] !== null ? 'online' : 'offline';
+        $update->execute([$status, $ms[$device['id']], $device['id']]);
 
         if ($update->rowCount() && $status !== $device['status']) {
             record_status_change((int) $device['id'], $status);
@@ -68,29 +68,40 @@ function check_devices(array $devices): void
     }
 }
 
-// Ping many IP addresses at once. Returns [key => true if it replied].
-function ping_many(array $ips): array
+// Only the ones that answered: [key => ms].
+function answered(array $ms): array
+{
+    return array_filter($ms, fn($time) => $time !== null);
+}
+
+// Ping many IP addresses at once. Returns [key => response time in ms, or null = no answer].
+// The network scan uses 1 try and bigger batches, to be quick.
+function ping_many(array $ips, int $tries = 2, int $batchSize = 32): array
 {
     $timeoutMs = (int) config('monitor')['timeout_ms'];
     $nowhere = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
     $replied = [];
 
-    foreach (array_chunk($ips, 32, true) as $batch) {
+    foreach (array_chunk($ips, $batchSize, true) as $batch) {
         $running = [];
         foreach ($batch as $key => $ip) {
-            $replied[$key] = false;
+            $replied[$key] = null;
             if (!filter_var($ip, FILTER_VALIDATE_IP)) {
                 continue;
             }
-            $process = proc_open(ping_command($ip, $timeoutMs), [1 => ['pipe', 'w'], 2 => ['file', $nowhere, 'w']], $pipes);
+            $process = proc_open(ping_command($ip, $timeoutMs, $tries), [1 => ['pipe', 'w'], 2 => ['file', $nowhere, 'w']], $pipes);
             if (is_resource($process)) {
                 $running[$key] = [$process, $pipes[1]];
             }
         }
 
         foreach ($running as $key => [$process, $output]) {
-            // Every real reply has "TTL="; "host unreachable" doesn't.
-            $replied[$key] = stripos(stream_get_contents($output), 'ttl=') !== false;
+            // Every real reply has "TTL=" and "time=12.3 ms"; "host unreachable" doesn't.
+            $text = stream_get_contents($output);
+            if (stripos($text, 'ttl=') !== false) {
+                preg_match_all('/time[=<]\s*([\d.]+)/i', $text, $times);
+                $replied[$key] = $times[1] ? round(array_sum($times[1]) / count($times[1]), 1) : 0.0;
+            }
             fclose($output);
             proc_close($process);
         }
@@ -98,26 +109,27 @@ function ping_many(array $ips): array
     return $replied;
 }
 
-// Two tries, so one lost packet doesn't mean Offline.
-function ping_command(string $ip, int $timeoutMs): array
+// Two tries by default, so one lost packet doesn't mean Offline.
+function ping_command(string $ip, int $timeoutMs, int $tries = 2): array
 {
     if (PHP_OS_FAMILY === 'Windows') {
         $ping = (getenv('SystemRoot') ?: 'C:\\Windows') . '\\System32\\ping.exe';
-        return [$ping, '-n', '2', '-w', (string) $timeoutMs, $ip];
+        return [$ping, '-n', (string) $tries, '-w', (string) $timeoutMs, $ip];
     }
-    return ['ping', '-c', '2', '-W', (string) max(1, (int) ceil($timeoutMs / 1000)), $ip];
+    return ['ping', '-c', (string) $tries, '-W', (string) max(1, (int) ceil($timeoutMs / 1000)), $ip];
 }
 
 // Try the usual ports of many IP addresses at once.
-// Returns [key => true if any port accepted the connection].
-function open_port_many(array $ips): array
+// Returns [key => ms until a port accepted the connection, or null = none did].
+function open_port_many(array $ips, int $batchSize = 32): array
 {
     $ports = config('monitor')['ports'];
     $timeoutMs = (int) config('monitor')['timeout_ms'];
-    $open = array_fill_keys(array_keys($ips), false);
+    $open = array_fill_keys(array_keys($ips), null);
 
-    foreach (array_chunk($ips, 32, true) as $batch) {
+    foreach (array_chunk($ips, $batchSize, true) as $batch) {
         // Start every connection now, then wait for all of them
+        $started = microtime(true);
         $connecting = [];
         foreach ($batch as $key => $ip) {
             if (!filter_var($ip, FILTER_VALIDATE_IP)) {
@@ -144,8 +156,8 @@ function open_port_many(array $ips): array
             // it only worked if a device is on the other end.
             foreach ($connecting as $i => [$key, $socket]) {
                 if (in_array($socket, $write, true)) {
-                    if (stream_socket_get_name($socket, true) !== false) {
-                        $open[$key] = true;
+                    if (stream_socket_get_name($socket, true) !== false && $open[$key] === null) {
+                        $open[$key] = round((microtime(true) - $started) * 1000, 1);
                     }
                     fclose($socket);
                     unset($connecting[$i]);

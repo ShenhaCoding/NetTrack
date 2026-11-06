@@ -19,6 +19,10 @@ form.type.append(...DEVICE_TYPES.map((type) => new Option(type, type)));
 form.status.append(...Object.entries(STATUS_OPTIONS).map(([value, label]) => new Option(label, value)));
 form.status.value = 'auto';
 
+// "Add" from Scan network opens device-form.html?ip=192.168.1.25
+const scannedIp = new URLSearchParams(window.location.search).get('ip');
+if (!id && scannedIp) form.ip_address.value = scannedIp;
+
 if (id) {
     document.title = 'Edit Device · NetTrack';
     document.querySelectorAll('[data-heading]').forEach((heading) => { heading.textContent = 'Edit Device'; });

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Activity · NetTrack</title>
+    <link rel="icon" href="../src/assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../src/styles/style.css">
+    <script type="module" src="../src/pages/activity.js"></script>
+</head>
+<body>
+<!-- Every change in NetTrack, newest first. The sidebar and header are added by src/components/layout.js -->
+<div class="app">
+    <main class="main">
+        <header class="topbar">
+            <div class="page-heading">
+                <div>
+                    <h1>Activity</h1>
+                    <p>Every change in NetTrack, newest first.</p>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <form class="search" action="activity.html" method="get" role="search" data-search-form>
+                    <span data-icon="search"></span>
+                    <input type="search" name="q" placeholder="Search activity..." aria-label="Search activity" autocomplete="off">
+                </form>
+            </div>
+        </header>
+
+        <section class="card">
+            <form class="filters" data-filters>
+                <label>
+                    What
+                    <select name="action">
+                        <option value="">All changes</option>
+                        <option value="added">Added</option>
+                        <option value="updated">Updated</option>
+                        <option value="deleted">Deleted</option>
+                        <option value="online">Online</option>
+                        <option value="offline">Offline</option>
+                        <option value="maintenance">Maintenance</option>
+                    </select>
+                </label>
+                <label>
+                    Who
+                    <select name="by">
+                        <option value="">Everyone</option>
+                        <option value="people">People</option>
+                        <option value="system">NetTrack (automatic)</option>
+                    </select>
+                </label>
+                <a href="activity.html" data-clear-filters hidden>Clear filters</a>
+                <p class="filters-count" data-count></p>
+            </form>
+
+            <div data-results hidden>
+                <div class="table-wrap">
+                    <table class="table activity-table">
+                        <thead>
+                        <tr>
+                            <th>What happened</th>
+                            <th>Who</th>
+                            <th>When</th>
+                        </tr>
+                        </thead>
+                        <tbody data-rows></tbody>
+                    </table>
+                </div>
+                <nav class="pagination" aria-label="Pages" data-pagination hidden></nav>
+            </div>
+
+            <div class="empty" data-empty hidden>
+                <span data-icon="search-x"></span>
+                <h3>No activity found</h3>
+                <p>Try a different search or clear the filters.</p>
+            </div>
+        </section>
+    </main>
+</div>
+</body>
+</html>

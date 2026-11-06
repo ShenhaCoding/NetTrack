@@ -9,6 +9,7 @@ export const routes = {
     devices: page('devices.html'),
     deviceForm: page('device-form.html'),
     reports: page('reports.html'),
+    activity: page('activity.html'),
     settings: page('settings.html'),
 };
 

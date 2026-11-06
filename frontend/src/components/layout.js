@@ -21,6 +21,7 @@ const NAV = [
     ['dashboard', 'Dashboard', routes.dashboard],
     ['devices', 'Devices', routes.devices],
     ['reports', 'Reports', routes.reports],
+    ['activity', 'Activity', routes.activity],
     ['settings', 'Settings', routes.settings],
 ];
 

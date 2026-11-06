@@ -18,7 +18,8 @@ NetTrack/
 │   │   ├── dashboard.html     Summary cards, status chart, recent activity
 │   │   ├── devices.html       Device list: search, filters, View / Delete popups
 │   │   ├── device-form.html   Add Device, and Edit Device (device-form.html?id=5)
-│   │   ├── reports.html       Status over time, devices by type
+│   │   ├── reports.html       Status over time, devices by type, least reliable devices
+│   │   ├── activity.html      Every change, with search, filters and pages
 │   │   └── settings.html      About, Accounts, Users (administrators), Credits (settings.html?tab=users)
 │   └── src/                   JavaScript modules, styles and images
 │       ├── pages/             one script per page (login.js, devices.js, …)
@@ -39,6 +40,8 @@ NetTrack/
 │   │   ├── devices.php        list, view, add, edit, delete devices
 │   │   ├── status.php         live numbers (the monitor container does the pinging)
 │   │   ├── reports.php        data for the Reports page
+│   │   ├── activity.php       the Activity page: every change, searchable
+│   │   ├── scan.php           Scan network (administrators only)
 │   │   ├── account.php        save your own profile, change your password
 │   │   ├── users.php          every account: add, edit, delete (administrators only)
 │   │   └── alerts.php         alerts for the bell in the page header
@@ -85,11 +88,13 @@ Every page loads its script as an ES module (`<script type="module">`). The scri
 |---|---|
 | `GET auth.php` | the signed-in user, or `401` (the page then goes to the login page) |
 | `POST auth.php?action=login` / `?action=logout` | sign in / sign out (`429` while the login is locked) |
-| `GET devices.php?q=&status=&type=&page=` | one page of the device list, with the counts |
+| `GET devices.php?q=&status=&type=&page=` | one page of the device list (each with its 7-day uptime), with the counts |
 | `GET devices.php?id=5` | one device, with its status history and uptime |
 | `POST devices.php`, `PUT devices.php?id=5`, `DELETE devices.php?id=5` | add, update, delete |
 | `GET status.php?ids=1,2` | counts, recent activity and the status of devices 1 and 2 |
-| `GET reports.php` | the last 7 days and the counts by type |
+| `GET reports.php` | the last 7 days, the counts by type, and the least reliable devices |
+| `GET activity.php?q=&action=&by=&page=` | one page of the Activity list (`by` = `people` or `system`) |
+| `GET scan.php`, `POST scan.php {network}` | a suggested network, and the devices that answer on it (administrators only) |
 | `POST account.php?action=profile` / `?action=password` | Settings → Accounts |
 | `GET alerts.php` | the latest alerts and how many this user hasn't seen |
 | `POST alerts.php?action=seen` | the alerts popup was opened: mark them as seen |
@@ -164,6 +169,10 @@ Good to know:
   (web page, SSH, Windows file sharing and Remote Desktop, printer, iPhone). If one accepts a connection, the device is Online.
   The list is `'ports'` in `backend/config/config.php`. A device that blocks both still shows Offline; use a manual status for it.
 - Each device is pinged twice, so one lost packet doesn't mark it Offline.
+- **Response time:** each check also saves how fast the device answered (the average of the two pings, or how
+  long a port took to accept). It's shown under **Last checked** ("2 mins ago · 12 ms"), in the View popup, in
+  the save message ("Ping check: Online (12 ms).") and in the Scan network results. A device that suddenly answers
+  much slower than usual often points to a network problem.
 - The sample device **NetTrack Host (this PC)** points to `127.0.0.1`, so you can see automatic checks working right away.
 
 ## Status history and uptime
@@ -174,6 +183,28 @@ Click a device on the **Devices** page to see:
 - how long it has had its current status ("Online for 3 hrs, since Today, 11:02 AM")
 - its **uptime** over the last 7 days, with a colored timeline (point at a part to see when and for how long)
 - its latest status changes and how long each one lasted
+
+The same uptime is in the **Uptime** column of the Devices list. **Reports → Least reliable devices** lists the
+devices that went offline in the last 7 days: how many times, for how long in total, and their uptime.
+
+## Scan network
+
+On the **Devices** page, administrators can click **Scan network** to find what's on a network:
+
+1. NetTrack suggests your network (where most of your automatic devices are), e.g. `192.168.100.0/24`.
+2. It pings every address at once, and tries the usual ports for those that block ping. A `/24`
+   (254 addresses) takes about 10 seconds.
+3. The list shows each device that answered. Ones already in NetTrack show their name; new ones have an
+   **Add** button that opens Add Device with the IP filled in.
+
+Only private networks (`10.x`, `172.16–31.x`, `192.168.x`) from `/24` to `/30` can be scanned. The MAC address
+still has to be typed in: Docker can't see it.
+
+## Activity page
+
+**Activity** in the sidebar (or **View all** on the dashboard) lists every change, newest first: devices added,
+edited, deleted, status changes and alerts, with who did it (a person, or NetTrack itself). Search the text,
+filter by what happened or by who, and move through the pages. The search is kept in the address bar.
 
 Uptime = time online ÷ (time online + time offline). **Maintenance** is planned, so that time isn't counted.
 A device's history starts the day it's added. Devices from before this feature start on the day the database was updated.

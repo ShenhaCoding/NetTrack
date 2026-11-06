@@ -1,7 +1,7 @@
 <?php
 // Devices: list, view, add, edit and delete.
 //
-//   GET    devices.php?q=&status=&type=&page=  -> {devices, total, page, pages, from, to, counts}
+//   GET    devices.php?q=&status=&type=&page=  -> {devices (with uptime), total, page, pages, from, to, counts}
 //   GET    devices.php?id=5                    -> {device, history}
 //   POST   devices.php            {name, ...}  -> {device, pinged, message}   (adds a device)
 //   PUT    devices.php?id=5       {name, ...}  -> {device, pinged, message}   (updates it)
@@ -47,10 +47,11 @@ function save_from_request(array $user, ?array $device): never
     // Ping automatic devices right away so the list shows the real status.
     $message = "{$values['name']} saved.";
     $pinged = check_device_now($savedId);
-    if ($pinged) {
-        $message .= ' Ping check: ' . DEVICE_STATUSES[$pinged] . '.';
-    }
     $saved = find_device($savedId);
+    if ($pinged) {
+        $response = response_label($saved); // e.g. "Ping check: Online (12 ms)."
+        $message .= ' Ping check: ' . DEVICE_STATUSES[$pinged] . ($response ? " ($response)" : '') . '.';
+    }
     record_status_change($savedId, $saved['status']);
     record_snapshot();
 
@@ -75,7 +76,8 @@ switch (request_method()) {
         ];
         $result = search_devices($filters, (int) ($_GET['page'] ?? 1), (int) config('devices_per_page'));
         json_response([
-            'devices' => array_map('device_to_array', $result['rows']),
+            // + the 7-day uptime for the Uptime column
+            'devices' => array_map(fn($row) => device_to_array($row) + ['uptime' => device_uptime((int) $row['id'])], $result['rows']),
             'total'   => $result['total'],
             'page'    => $result['page'],
             'pages'   => $result['pages'],
