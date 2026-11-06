@@ -125,6 +125,22 @@
                         <button class="btn btn-primary" type="submit" data-busy-label="Updating…">Update Password</button>
                     </form>
                 </div>
+
+                <!-- Each person's own switch; off by default (src/pages/settings.js) -->
+                <div class="panel email-alerts">
+                    <h3><span data-icon="bell"></span>Email alerts</h3>
+                    <label class="switch-row">
+                        <input class="switch" type="checkbox" role="switch" data-email-alerts disabled>
+                        <span>Email me when an automatic device goes offline or comes back online</span>
+                    </label>
+                    <p class="muted email-alerts-text">
+                        Sent to <strong data-user="email"></strong>. To avoid spam you get at most one email every
+                        <span data-email-every>10</span> minutes: the alerts in between come together in one email.
+                        Turn it off here any time.
+                    </p>
+                    <button class="btn btn-secondary btn-small" type="button" data-test-email><span data-icon="check"></span>Send a test email</button>
+                </div>
+
                 <p class="note"><span data-icon="info"></span>Keep your account secure. Use a strong password and don't share your login details.</p>
             </section>
 

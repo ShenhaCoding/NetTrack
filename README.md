@@ -76,6 +76,7 @@ blocks `docker-compose.yml` and the notes (`README.md`, `TODO.md`).
 | Form checks | `backend/src/` (always checked) and `frontend/src/validation/` (checked first, in the browser) |
 | Ping timing, ports tried when ping is blocked | `backend/config/config.php` |
 | Wrong-password lock, idle sign-out | `'login'` in `backend/config/config.php` |
+| Email server for alert emails | `'email'` in `backend/config/config.local.php` (see Email alerts) |
 | Roles (Administrator, Viewer) | `ROLES` in `backend/src/auth.php` **and** `frontend/src/validation/account.js` |
 | Database password | `docker-compose.yml` (`DB_PASSWORD` and `MARIADB_PASSWORD`) |
 
@@ -120,6 +121,7 @@ docker compose up -d --build
 |---|---|
 | <http://localhost:8080> | NetTrack |
 | <http://localhost:8081> | phpMyAdmin (user `nettrack`, password `nettrack`) |
+| <http://localhost:8025> | Mailpit: a test inbox where alert emails show up (nothing is really sent) |
 
 **Default login:** username `admin`, password `admin123`.
 Change it in **Settings → Accounts**, and add an account for each teammate in **Settings → Users**.
@@ -257,6 +259,39 @@ When the ping checks find that an automatic device **went offline** or **is back
 Pages check for new alerts every 30 seconds. Changes someone makes by hand aren't alerts, and neither is a device's
 first ping check right after it's added (the save message already tells you).
 
+## Email alerts
+
+Each person can get an email when an automatic device **goes offline** or **comes back online**, so you know even
+when nobody has NetTrack open. It's **off by default**: turn it on in **Settings → Accounts → Email alerts**, and
+use **Send a test email** to check it works.
+
+Against spam:
+
+- Each person decides for themselves with the switch, and can turn it off any time.
+- At most **one email every 10 minutes** per person (`every_minutes`): alerts in between come together in one
+  email ("NetTrack: 3 alerts (Office Router went offline, ...)").
+- Turning it on doesn't send old alerts, only new ones.
+
+**While testing**, emails go to **Mailpit**, a pretend inbox at <http://localhost:8025>: nothing leaves your PC.
+
+**To send real emails** (for example from a Gmail account), create `backend/config/config.local.php`:
+
+```php
+<?php
+return ['email' => [
+    'host'     => 'smtp.gmail.com',
+    'port'     => 587,
+    'secure'   => 'tls',
+    'username' => 'yourname@gmail.com',
+    'password' => 'abcd efgh ijkl mnop',   // a Gmail "app password", not your normal password
+    'from'     => 'yourname@gmail.com',
+]];
+```
+
+For Gmail, turn on **2-Step Verification** in your Google account, then create an **App password**
+(Google Account → Security → App passwords) and paste it above. `config.local.php` isn't in git, so the password
+stays on your PC. The monitor sends the emails, so also set `'app_url'` if people open NetTrack at another address.
+
 ## Login protection
 
 - **Too many wrong passwords:** after 5 wrong passwords within 15 minutes, that account can't sign in for
@@ -287,7 +322,7 @@ Edit and Delete buttons, and the server refuses those changes from them anyway (
 
 | Table | What it stores |
 |---|---|
-| `users` | Accounts that can sign in, and the newest alert each one has seen |
+| `users` | Accounts that can sign in, the newest alert each one has seen, and their Email alerts switch |
 | `devices` | Every device: name, type, IP, MAC, location, manufacturer, notes, status, ping setting |
 | `activity_logs` | Every add / edit / delete / status change and who did it (the name stays after the account is deleted), for **Recent Activity** |
 | `status_changes` | Every status change of every device, for the history and uptime in the **View** popup |

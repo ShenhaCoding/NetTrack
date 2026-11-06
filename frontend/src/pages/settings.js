@@ -15,6 +15,8 @@ const TABS = ['about', 'accounts', 'users', 'credits'];
 
 const profileForm = document.querySelector('[data-profile-form]');
 const passwordForm = document.querySelector('[data-password-form]');
+const emailSwitch = document.querySelector('[data-email-alerts]');
+const testEmailButton = document.querySelector('[data-test-email]');
 const tabLinks = document.querySelectorAll('.settings-link');
 
 // ---- Tabs ----
@@ -92,11 +94,47 @@ passwordForm.addEventListener('submit', (event) => {
     sendAccountForm(passwordForm, 'password', validatePassword, () => passwordForm.reset());
 });
 
+// ---- Email alerts (your own on/off switch) ----
+
+async function loadEmailAlerts() {
+    const data = await api.get('account.php');
+    emailSwitch.checked = data.email_alerts;
+    emailSwitch.disabled = false;
+    document.querySelector('[data-email-every]').textContent = data.every_minutes;
+}
+
+emailSwitch.addEventListener('change', async () => {
+    const enabled = emailSwitch.checked;
+    emailSwitch.disabled = true;
+    try {
+        const { message } = await api.post('account.php', { enabled }, { action: 'email_alerts' });
+        showToast(message);
+    } catch (error) {
+        emailSwitch.checked = !enabled; // didn't save: put the switch back
+        showToast(error.message, 'error');
+    } finally {
+        emailSwitch.disabled = false;
+    }
+});
+
+testEmailButton.addEventListener('click', async () => {
+    testEmailButton.disabled = true;
+    try {
+        const { message } = await api.post('account.php', {}, { action: 'test_email' });
+        showToast(message);
+    } catch (error) {
+        showToast(error.message, 'error'); // e.g. the email server refused the password
+    } finally {
+        testEmailButton.disabled = false;
+    }
+});
+
 // ---- Start ----
 
 showTab(tabFromAddress());
 const user = await startPage('settings');
 fillForm(profileForm, { username: user.username, email: user.email });
+loadEmailAlerts().catch((error) => showToast(error.message, 'error'));
 
 if (user.is_admin) {
     startUsersTab();

@@ -26,7 +26,8 @@ function code_version(): string
 $version = code_version();
 do {
     $checked = run_status_checks();
-    echo date('Y-m-d H:i:s') . "  Checked $checked device(s)." . PHP_EOL;
+    $emailed = send_alert_emails(); // only to people who turned Email alerts on
+    echo date('Y-m-d H:i:s') . "  Checked $checked device(s)." . ($emailed ? " Sent $emailed alert email(s)." : '') . PHP_EOL;
 
     if ($watch) {
         sleep(max(10, (int) config('monitor')['interval_seconds']));

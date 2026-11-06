@@ -29,7 +29,7 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 - [x] 🔴 **Per-device history and uptime %.** Every status change is saved in `status_changes`. The View popup shows "Online for 3 hrs", the 7-day uptime with a timeline, and the latest changes.
 - [x] 🟡 **Uptime in more places:** an Uptime column on the Devices list, and "Least reliable devices" on Reports.
 - [x] 🟡 **Offline alerts.** A toast on every page, a red count on the bell in the header (and in the tab title), and an alerts popup.
-- [ ] 🟡 **Email alerts** when a device goes offline, for when nobody has NetTrack open.
+- [x] 🟡 **Email alerts** when a device goes offline or comes back: each person's own switch in Settings (off by default), at most one email every 10 minutes, and a Mailpit test inbox.
 - [x] 🔴 **More than one user.** Settings → Users lists every account with Add, Edit and Delete. Administrators can do everything, Viewers can only look, and the last Administrator can't be deleted.
 - [x] 🟡 **Login protection.** 5 wrong passwords lock the login for 15 minutes, and 30 minutes without activity signs you out.
 

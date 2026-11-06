@@ -1589,6 +1589,75 @@ th[aria-sort="descending"] .sort-btn::after { content: '↓'; opacity: 1; }
     font-size: 13px;
 }
 
+/* Settings -> Accounts: Email alerts and its on/off switch */
+
+.email-alerts {
+    margin-top: 20px;
+}
+
+.email-alerts h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.email-alerts-text {
+    margin: 10px 0 14px;
+    font-size: 13px;
+}
+
+.switch-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.switch {
+    position: relative;
+    flex: none;
+    width: 42px;
+    height: 24px;
+    margin: 0;
+    border-radius: 999px;
+    background: var(--border);
+    appearance: none;
+    cursor: pointer;
+    transition: background .2s;
+}
+
+.switch::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+    transition: transform .2s;
+}
+
+.switch:checked {
+    background: var(--online-text);
+}
+
+.switch:checked::after {
+    transform: translateX(18px);
+}
+
+.switch:focus-visible {
+    outline: 2px solid var(--navy);
+    outline-offset: 2px;
+}
+
+.switch:disabled {
+    cursor: wait;
+    opacity: .6;
+}
+
 /* Settings -> Users: the accounts table and its Add / Edit popup */
 
 .users-table td {

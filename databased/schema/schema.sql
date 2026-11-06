@@ -25,6 +25,9 @@ CREATE TABLE users (
     role          VARCHAR(40)  NOT NULL DEFAULT 'Administrator',
     password_hash VARCHAR(255) NOT NULL,
     alerts_seen_id INT UNSIGNED NOT NULL DEFAULT 0,             -- newest alert this user has seen (activity_logs id)
+    email_alerts  TINYINT(1)   NOT NULL DEFAULT 0,             -- 1 = email me alerts (Settings -> Accounts)
+    alerts_emailed_id INT UNSIGNED NOT NULL DEFAULT 0,          -- newest alert already emailed to this user
+    alerts_emailed_at DATETIME NULL,                            -- when the last alert email went out
     created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 

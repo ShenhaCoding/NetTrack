@@ -20,6 +20,8 @@ require __DIR__ . '/history.php';
 require __DIR__ . '/monitor.php';
 require __DIR__ . '/scan.php';
 require __DIR__ . '/csv.php';
+require __DIR__ . '/mailer.php';
+require __DIR__ . '/email-alerts.php';
 require __DIR__ . '/migrations.php';
 
 if (PHP_SAPI !== 'cli') {

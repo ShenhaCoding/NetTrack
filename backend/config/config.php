@@ -38,5 +38,21 @@ return [
         'idle_minutes' => 30, // sign out after this long without clicks or typing
     ],
 
+    // Email alerts (backend/src/email-alerts.php). Each person turns them on in Settings -> Accounts.
+    // Out of the box they go to Mailpit, a pretend inbox at http://localhost:8025 (nothing is really
+    // sent). To send real emails, put your email account in config.local.php: see README.md.
+    'email' => [
+        'host'     => 'mailpit', // e.g. smtp.gmail.com
+        'port'     => 1025,      // e.g. 587
+        'secure'   => '',        // '' = none (Mailpit), 'tls' = STARTTLS (port 587), 'ssl' = port 465
+        'username' => '',
+        'password' => '',        // for Gmail: an app password, not your normal password
+        'from'     => 'nettrack@localhost',
+        'every_minutes' => 10,   // at most one alert email per person this often; alerts in between come together
+    ],
+
+    // The address people open NetTrack at, for the link in emails
+    'app_url' => 'http://localhost:8080',
+
     'devices_per_page' => 10,
 ];
