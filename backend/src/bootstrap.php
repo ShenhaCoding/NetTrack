@@ -19,6 +19,7 @@ require __DIR__ . '/activity.php';
 require __DIR__ . '/history.php';
 require __DIR__ . '/monitor.php';
 require __DIR__ . '/scan.php';
+require __DIR__ . '/migrations.php';
 
 if (PHP_SAPI !== 'cli') {
     // Errors are sent as JSON too, so pages can show a message.
@@ -27,6 +28,9 @@ if (PHP_SAPI !== 'cli') {
         error_log((string) $ex);
         json_error('Something went wrong on the server. Check the PHP error log for details.', 500);
     });
+
+    // New database updates from a git pull apply themselves (backend/src/migrations.php)
+    apply_new_migrations();
 
     // SameSite=Lax: other websites can't use our session cookie.
     session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);

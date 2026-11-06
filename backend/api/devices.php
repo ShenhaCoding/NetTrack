@@ -33,27 +33,35 @@ function save_from_request(array $user, ?array $device): never
         json_error('Please fix the highlighted fields.', 422, $errors);
     }
 
-    $savedId = save_device($values, $device['id'] ?? null);
+    // All or nothing: if any step fails, nothing is saved (no half-saved device)
+    db()->beginTransaction();
+    try {
+        $savedId = save_device($values, $device['id'] ?? null);
 
-    if (!$device) {
-        log_activity($user['id'], 'added', "{$values['name']} added", $savedId);
-    } elseif ($values['status'] !== $device['status']) {
-        $label = strtolower(DEVICE_STATUSES[$values['status']]);
-        log_activity($user['id'], $values['status'], "{$values['name']} marked $label", $savedId);
-    } else {
-        log_activity($user['id'], 'updated', "{$values['name']} updated", $savedId);
-    }
+        if (!$device) {
+            log_activity($user['id'], 'added', "{$values['name']} added", $savedId);
+        } elseif ($values['status'] !== $device['status']) {
+            $label = strtolower(DEVICE_STATUSES[$values['status']]);
+            log_activity($user['id'], $values['status'], "{$values['name']} marked $label", $savedId);
+        } else {
+            log_activity($user['id'], 'updated', "{$values['name']} updated", $savedId);
+        }
 
-    // Ping automatic devices right away so the list shows the real status.
-    $message = "{$values['name']} saved.";
-    $pinged = check_device_now($savedId);
-    $saved = find_device($savedId);
-    if ($pinged) {
-        $response = response_label($saved); // e.g. "Ping check: Online (12 ms)."
-        $message .= ' Ping check: ' . DEVICE_STATUSES[$pinged] . ($response ? " ($response)" : '') . '.';
+        // Ping automatic devices right away so the list shows the real status.
+        $message = "{$values['name']} saved.";
+        $pinged = check_device_now($savedId);
+        $saved = find_device($savedId);
+        if ($pinged) {
+            $response = response_label($saved); // e.g. "Ping check: Online (12 ms)."
+            $message .= ' Ping check: ' . DEVICE_STATUSES[$pinged] . ($response ? " ($response)" : '') . '.';
+        }
+        record_status_change($savedId, $saved['status']);
+        record_snapshot();
+        db()->commit();
+    } catch (Throwable $ex) {
+        db()->rollBack();
+        throw $ex;
     }
-    record_status_change($savedId, $saved['status']);
-    record_snapshot();
 
     json_response([
         'device'  => device_to_array($saved),

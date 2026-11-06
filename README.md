@@ -259,9 +259,10 @@ Edit and Delete buttons, and the server refuses those changes from them anyway (
 
 ### Updating the database
 
-When new code needs a database change, it comes as a file in `databased/migrations/`. The `monitor` container
-runs them every time it starts, so after pulling new code `docker compose up -d` is enough.
-To run them by hand: `docker compose exec app php backend/scripts/migrate.php`.
+When new code needs a database change, it comes as a file in `databased/migrations/`. After a `git pull`
+they apply themselves: the first page you open runs the new files (`databased/.migrated` remembers the newest
+one, and isn't in git). The `monitor` container also restarts itself within a minute when the code changes, so
+it always runs the newest code. To run them by hand: `docker compose exec app php backend/scripts/migrate.php`.
 
 Adding a table or column? Put it in `databased/schema/schema.sql` (for new databases) **and** in a new numbered
 file in `databased/migrations/` (for existing ones). Write it so it's safe to run twice:

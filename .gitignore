@@ -7,3 +7,6 @@ backend/config/config.local.php
 .claude/
 .DS_Store
 Thumbs.db
+
+# Which database updates already ran on this computer (backend/src/migrations.php)
+databased/.migrated

@@ -13,11 +13,26 @@ require __DIR__ . '/../src/bootstrap.php';
 
 $watch = in_array('--watch', $argv, true);
 
+// A fingerprint of the backend code and migrations. When it changes (e.g. after a git pull),
+// the monitor stops; Docker starts it again with the new code and runs the new migrations.
+function code_version(): string
+{
+    clearstatcache();
+    $files = glob(BACKEND . '/{src,config,scripts}/*.php', GLOB_BRACE) ?: [];
+    $files = [...$files, ...migration_files()];
+    return md5(implode(',', array_map(fn($file) => $file . filemtime($file), $files)));
+}
+
+$version = code_version();
 do {
     $checked = run_status_checks();
     echo date('Y-m-d H:i:s') . "  Checked $checked device(s)." . PHP_EOL;
 
     if ($watch) {
         sleep(max(10, (int) config('monitor')['interval_seconds']));
+        if (code_version() !== $version) {
+            echo 'The code changed: restarting to use it.' . PHP_EOL;
+            exit(0);
+        }
     }
 } while ($watch);
