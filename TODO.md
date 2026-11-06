@@ -48,7 +48,7 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 - [x] 🟢 **Remove the XAMPP leftovers** from `README.md` and the code comments.
 - [x] 🟢 **Device types were written in three places.** They're now only in `frontend/src/validation/device-types.json`, which the backend reads too.
 - [x] 🟢 **Hide `README.md` and `TODO.md` from the browser.** The root `.htaccess` blocks every `.md` file.
-- [ ] 🟡 **Automated tests**, at least for the API: sign in, add a device, wrong data gets a 422, delete a device.
+- [x] 🟡 **Automated tests**: 51 tests of the API and the helper functions, with their own database: `docker compose run --rm tests`.
 - [ ] 🟢 **Only if you put it on a real server:** HTTPS, a custom 404 page, the right `timezone` in `backend/config/config.local.php` (it's `Asia/Manila` now), and real database passwords instead of the ones in `docker-compose.yml`.
 
 ## Suggested order

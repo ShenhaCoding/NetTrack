@@ -57,11 +57,12 @@ NetTrack/
 │   └── migrations/            changes for databases made before them (run by migrate.php)
 ├── docker/                    Dockerfile + Apache settings
 ├── docker-compose.yml         runs everything in Docker with one command
+├── tests/                     automated tests (docker compose run --rm tests)
 └── index.html                 sends you to frontend/public/login.html
 ```
 
 The browser can only open `frontend/` and `backend/api/`. `backend/src`, `backend/config`, `backend/scripts`,
-`databased` and `docker` each have an `.htaccess` with `Require all denied`, and the root `.htaccess`
+`databased`, `docker` and `tests` each have an `.htaccess` with `Require all denied`, and the root `.htaccess`
 blocks `docker-compose.yml` and the notes (`README.md`, `TODO.md`).
 
 **Where do I change things?**
@@ -141,6 +142,7 @@ Change it in **Settings → Accounts**, and add an account for each teammate in 
 | `docker compose logs -f monitor` | Watch the automatic status checks |
 | `docker compose logs -f app` | See PHP errors |
 | `docker compose up -d --build` | Start again after changing a file in `docker/` |
+| `docker compose run --rm tests` | Run the automated tests (see Automated tests) |
 
 > Want different settings on your computer (for example a longer ping wait)? Create `backend/config/config.local.php`:
 > ```php
@@ -332,13 +334,50 @@ Edit and Delete buttons, and the server refuses those changes from them anyway (
 ### Updating the database
 
 When new code needs a database change, it comes as a file in `databased/migrations/`. After a `git pull`
-they apply themselves: the first page you open runs the new files (`databased/.migrated` remembers the newest
+they apply themselves: the first page you open runs the new files (`databased/.migrated-nettrack` remembers the newest
 one, and isn't in git). The `monitor` container also restarts itself within a minute when the code changes, so
 it always runs the newest code. To run them by hand: `docker compose exec app php backend/scripts/migrate.php`.
 
 Adding a table or column? Put it in `databased/schema/schema.sql` (for new databases) **and** in a new numbered
 file in `databased/migrations/` (for existing ones). Write it so it's safe to run twice:
 `CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`.
+
+## Automated tests
+
+```bash
+docker compose run --rm tests
+```
+
+This runs every test (51 now) in about 20 seconds and ends with **All 51 tests passed**, or lists the ones that
+failed and why. Run it before you push, and always before merging `test` into `main`. The first run takes a
+minute longer, because Docker builds the tests container.
+
+- The tests use **their own database**, `nettrack_test`, made fresh from `schema.sql` at every run, so your real
+  devices and accounts are never touched. They sign in as `admin` / `admin123` from `schema.sql`.
+- `tests/run.php` starts a small web server inside the tests container, then the tests send requests to the API
+  the way the pages do and check the answers (status codes, messages, what was saved).
+- Only one file: `docker compose run --rm tests php tests/run.php devices` (any part of the file name).
+
+| File | What it tests |
+|---|---|
+| `tests/auth-test.php` | Sign in and out, wrong passwords and the lock, 401 when nobody is signed in, JSON only (CSRF) |
+| `tests/devices-test.php` | Add, edit, delete, 422 for wrong data, the same IP twice, search, filters, sorting, pages, the ping after saving, CSV export and import |
+| `tests/reports-test.php` | Dashboard counts, alerts and the bell, Activity, Reports and its CSV, least reliable devices |
+| `tests/users-test.php` | What a Viewer can't do, the account form, the last Administrator, deleting yourself, changing your password, the Email alerts switch |
+| `tests/units-test.php` | Small functions called directly: durations, uptime %, Scan network ranges, CSV helpers, alert emails, migrations safe to run twice |
+
+To add a test, put it in one of those files (or a new `tests/something-test.php`):
+
+```php
+test('A device without a name gets 422', function () {
+    $response = admin()->post('devices.php', ['type' => 'Router']);
+    expect_status(422, $response);
+    same('Enter a device name.', $response->data['errors']['name']);
+});
+```
+
+`admin()` and `viewer()` are signed-in browsers, `add_device()` and `add_account()` add test data, and the checks are
+`same()`, `contains()`, `check()` and `expect_status()` (all in `tests/helpers.php`).
 
 ## Troubleshooting
 
