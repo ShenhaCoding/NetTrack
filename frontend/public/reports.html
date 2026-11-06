@@ -16,7 +16,7 @@
             <div class="page-heading">
                 <div>
                     <h1>Reports</h1>
-                    <p>Device status over time and device counts by type.</p>
+                    <p>Device status over time, devices by type, and the least reliable devices.</p>
                 </div>
             </div>
             <div class="topbar-actions"></div>
@@ -27,10 +27,20 @@
                 <div class="card-head">
                     <div>
                         <h2>Device status over time</h2>
-                        <p>Online devices over the last 7 days</p>
+                        <p data-range-text>Online, offline and maintenance devices per day</p>
                     </div>
-                    <button class="btn btn-secondary no-print" type="button" data-print><span data-icon="printer"></span>Print report</button>
+                    <div class="card-actions no-print">
+                        <select class="range-select" data-range aria-label="Time range">
+                            <option value="7">Last 7 days</option>
+                            <option value="30">Last 30 days</option>
+                            <option value="90">Last 90 days</option>
+                        </select>
+                        <a class="btn btn-secondary" href="#" data-report-csv download><span data-icon="download"></span>Download CSV</a>
+                        <!-- In the print window, choose "Save as PDF" to get a PDF file -->
+                        <button class="btn btn-secondary" type="button" data-print><span data-icon="printer"></span>Print / Save as PDF</button>
+                    </div>
                 </div>
+                <div data-legend></div>
                 <div class="chart-scroll" data-chart></div>
             </section>
 
@@ -48,7 +58,7 @@
                 <div class="card-head">
                     <div>
                         <h2>Least reliable devices</h2>
-                        <p>Devices that went offline in the last 7 days, lowest uptime first</p>
+                        <p data-reliability-text>Devices that went offline, lowest uptime first</p>
                     </div>
                 </div>
                 <div data-reliability></div>

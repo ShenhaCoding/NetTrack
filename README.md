@@ -16,9 +16,9 @@ NetTrack/
 │   ├── public/                the pages
 │   │   ├── login.html         Sign in
 │   │   ├── dashboard.html     Summary cards, status chart, recent activity
-│   │   ├── devices.html       Device list: search, filters, View / Delete popups
+│   │   ├── devices.html       Device list: search, filters, sorting, Delete selected, View / Delete popups
 │   │   ├── device-form.html   Add Device, and Edit Device (device-form.html?id=5)
-│   │   ├── reports.html       Status over time, devices by type, least reliable devices
+│   │   ├── reports.html       Status over time (7/30/90 days), devices by type, least reliable devices
 │   │   ├── activity.html      Every change, with search, filters and pages
 │   │   └── settings.html      About, Accounts, Users (administrators), Credits (settings.html?tab=users)
 │   └── src/                   JavaScript modules, styles and images
@@ -88,11 +88,15 @@ Every page loads its script as an ES module (`<script type="module">`). The scri
 |---|---|
 | `GET auth.php` | the signed-in user, or `401` (the page then goes to the login page) |
 | `POST auth.php?action=login` / `?action=logout` | sign in / sign out (`429` while the login is locked) |
-| `GET devices.php?q=&status=&type=&page=` | one page of the device list (each with its 7-day uptime), with the counts |
+| `GET devices.php?q=&status=&type=&page=&sort=&dir=&per_page=` | one page of the device list (each with its 7-day uptime), with the counts |
 | `GET devices.php?id=5` | one device, with its status history and uptime |
 | `POST devices.php`, `PUT devices.php?id=5`, `DELETE devices.php?id=5` | add, update, delete |
+| `DELETE devices.php?ids=1,2,3` | Delete selected: several devices at once (administrators only, up to 100) |
+| `GET devices.php?export=csv&q=&status=&type=&sort=&dir=` | Export CSV: a file with every matching device |
+| `POST devices.php?action=import {csv}` | Import CSV (administrators only): 422 lists the rows to fix |
 | `GET status.php?ids=1,2` | counts, recent activity and the status of devices 1 and 2 |
-| `GET reports.php` | the last 7 days, the counts by type, and the least reliable devices |
+| `GET reports.php?days=7` | counts per day for 7, 30 or 90 days, the counts by type, and the least reliable devices |
+| `GET reports.php?days=30&export=csv` | Download CSV: the counts per day as a file |
 | `GET activity.php?q=&action=&by=&page=` | one page of the Activity list (`by` = `people` or `system`) |
 | `GET scan.php`, `POST scan.php {network}` | a suggested network, and the devices that answer on it (administrators only) |
 | `POST account.php?action=profile` / `?action=password` | Settings → Accounts |
@@ -187,6 +191,30 @@ Click a device on the **Devices** page to see:
 The same uptime is in the **Uptime** column of the Devices list. **Reports → Least reliable devices** lists the
 devices that went offline in the last 7 days: how many times, for how long in total, and their uptime.
 
+## Devices list
+
+- **Sort:** click a column header (Device, Type, IP address, Location, Status, Last checked); click it again to
+  reverse. IP addresses sort by their number, so `192.168.1.2` comes before `192.168.1.10`.
+- **Rows:** show 10, 25, 50 or 100 devices per page.
+- **Delete selected** (administrators only): tick devices (or the box in the header for the whole page), then
+  **Delete selected** asks once, with their names, and deletes them all. If anything fails, none are deleted.
+
+The sort and rows choice are kept in the address bar with the search, so a link shows the same list.
+
+## Export and import (CSV)
+
+A CSV file opens in Excel and Google Sheets.
+
+- **Export CSV** (everyone) downloads every device that matches the search and filters, in the list's order: all
+  the details plus the 7-day uptime, last check and response time.
+- **Import CSV** (administrators) adds many devices at once. Columns: `name`, `type`, `ip_address`, `location`
+  (needed) and `mac_address`, `manufacturer`, `notes`, `status` (`auto`, `online`, `offline` or `maintenance`;
+  empty = `auto`). Up to 1000 devices. **Download a template** in the popup, or import a file from Export CSV.
+- Every row is checked like the Add Device form. If any row has a mistake, **nothing** is imported, and the popup
+  lists the rows to fix ("Row 4: Another device already uses this IP address."). Automatic devices get their first
+  ping from the monitor within a minute.
+- Cells that Excel could run as a formula (starting with `=`, `+`, `-` or `@`) get a `'` in front when exported.
+
 ## Scan network
 
 On the **Devices** page, administrators can click **Scan network** to find what's on a network:
@@ -199,6 +227,15 @@ On the **Devices** page, administrators can click **Scan network** to find what'
 
 Only private networks (`10.x`, `172.16–31.x`, `192.168.x`) from `/24` to `/30` can be scanned. The MAC address
 still has to be typed in: Docker can't see it.
+
+## Reports
+
+- **Device status over time:** green Online, red Offline and amber Maintenance lines, one point per day. Choose
+  **Last 7 days**, **30 days** or **90 days** (kept in the address bar: `reports.html?days=30`). Point at a dot to
+  see the date and number. Days before NetTrack had any numbers stay empty.
+- **Download CSV** saves the numbers per day (date, total, online, offline, maintenance).
+- **Print / Save as PDF** opens the print window; choose **Save as PDF** there to get a PDF file.
+- **Least reliable devices** follows the chosen range too.
 
 ## Activity page
 

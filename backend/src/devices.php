@@ -37,8 +37,22 @@ function counts_by_type(): array
     return $counts;
 }
 
-// Search, filter and split into pages. $filters = q, status, type.
-function search_devices(array $filters, int $page, int $perPage): array
+// The columns the Devices list can be sorted by. Each part is [SQL, follows the direction?]:
+// false = always ascending, so empty values stay at the end. Ties are sorted by name.
+const DEVICE_SORTS = [
+    'name'     => [['name', true]],
+    'type'     => [['type', true]],
+    'ip'       => [['INET_ATON(ip_address) IS NULL', false], ['INET_ATON(ip_address)', true], ['ip_address', true]], // .2 before .10
+    'location' => [['location', true]],
+    'status'   => [["FIELD(status, 'online', 'offline', 'maintenance')", true]],
+    'checked'  => [['last_checked_at IS NULL', false], ['last_checked_at', true]],
+];
+
+// Rows per page the Devices list offers
+const PER_PAGE_CHOICES = [10, 25, 50, 100];
+
+// The WHERE part for the search and filters: [$sql, $params]. $filters = q, status, type.
+function device_where(array $filters): array
 {
     $where = [];
     $params = [];
@@ -55,7 +69,22 @@ function search_devices(array $filters, int $page, int $perPage): array
         $where[] = 'type = ?';
         $params[] = $filters['type'];
     }
-    $whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+    return [$where ? 'WHERE ' . implode(' AND ', $where) : '', $params];
+}
+
+// The ORDER BY part for $filters['sort'] and ['dir'].
+// Only names from DEVICE_SORTS go into the SQL, never what was typed.
+function device_order(array $filters): string
+{
+    $dir = ($filters['dir'] ?? '') === 'desc' ? 'DESC' : 'ASC';
+    $order = array_map(fn($part) => $part[0] . ' ' . ($part[1] ? $dir : 'ASC'), DEVICE_SORTS[$filters['sort'] ?? ''] ?? DEVICE_SORTS['name']);
+    return implode(', ', [...$order, 'name ASC']);
+}
+
+// Search, filter, sort and split into pages. $filters = q, status, type, sort, dir.
+function search_devices(array $filters, int $page, int $perPage): array
+{
+    [$whereSql, $params] = device_where($filters);
 
     $count = db()->prepare("SELECT COUNT(*) FROM devices $whereSql");
     $count->execute($params);
@@ -65,7 +94,7 @@ function search_devices(array $filters, int $page, int $perPage): array
     $page = min(max(1, $page), $pages);
     $offset = ($page - 1) * $perPage;
 
-    $stmt = db()->prepare("SELECT * FROM devices $whereSql ORDER BY name LIMIT $perPage OFFSET $offset");
+    $stmt = db()->prepare("SELECT * FROM devices $whereSql ORDER BY " . device_order($filters) . " LIMIT $perPage OFFSET $offset");
     $stmt->execute($params);
 
     return [
@@ -76,6 +105,15 @@ function search_devices(array $filters, int $page, int $perPage): array
         'from'  => $total ? $offset + 1 : 0,
         'to'    => min($offset + $perPage, $total),
     ];
+}
+
+// Every device that matches the filters, in the list's order (for Export CSV).
+function all_devices(array $filters): array
+{
+    [$whereSql, $params] = device_where($filters);
+    $stmt = db()->prepare("SELECT * FROM devices $whereSql ORDER BY " . device_order($filters));
+    $stmt->execute($params);
+    return $stmt->fetchAll();
 }
 
 function find_device(int $id): ?array

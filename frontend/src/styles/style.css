@@ -405,6 +405,7 @@ a {
 
 .card-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
 }
 
@@ -1248,6 +1249,84 @@ a.page-link:hover {
     background: var(--row-hover);
 }
 
+/* ---------- Devices list: sorting and Delete selected ---------- */
+
+/* A header you can click to sort by; the sorted one shows an arrow */
+.sort-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+}
+
+.sort-btn::after {
+    content: '↕';
+    opacity: .35;
+}
+
+.sort-btn:hover {
+    color: var(--text);
+}
+
+th[aria-sort="ascending"] .sort-btn::after { content: '↑'; opacity: 1; }
+th[aria-sort="descending"] .sort-btn::after { content: '↓'; opacity: 1; }
+
+.col-select {
+    width: 36px;
+}
+
+.col-select input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--navy);
+    cursor: pointer;
+}
+
+.bulk-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--surface-muted);
+    font-size: 13px;
+}
+
+.bulk-list {
+    max-height: 200px;
+    margin: 14px 0 0;
+    padding-left: 20px;
+    overflow-y: auto;
+    font-size: 13.5px;
+}
+
+/* ---------- Import CSV popup (Devices page) ---------- */
+
+.import-links {
+    margin: 12px 0 0;
+    font-size: 13px;
+}
+
+.import-problems {
+    max-height: 220px;
+    margin: 14px 0 0;
+    padding: 12px 14px 12px 32px;
+    border-radius: 10px;
+    background: var(--offline-soft);
+    color: var(--offline-text);
+    overflow-y: auto;
+    font-size: 13px;
+}
+
 /* ---------- Scan network popup (Devices page) ---------- */
 
 .scan-form {
@@ -1323,6 +1402,26 @@ a.page-link:hover {
     overflow-x: auto;
 }
 
+/* "Last 7 days" box on the Reports page, like the filter boxes */
+.range-select {
+    height: 40px;
+    padding: 0 34px 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235d6670' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 16px;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    appearance: none;
+    cursor: pointer;
+}
+
+.range-select:focus {
+    border-color: var(--navy);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(44, 74, 110, .15);
+}
+
 .chart {
     display: block;
     width: 100%;
@@ -1350,18 +1449,46 @@ a.page-link:hover {
 
 .chart .grid { stroke: #e6eaed; }
 .chart .axis { stroke: #b9c0c6; }
-.chart .area { fill: url(#chart-fill); }
 
 .chart .line {
     fill: none;
-    stroke: var(--chart-line);
-    stroke-width: 3;
+    stroke-width: 2.5;
 }
 
 .chart .point {
-    fill: var(--chart-line);
     stroke: #fff;
-    stroke-width: 2;
+    stroke-width: 1.5;
+}
+
+/* One colour per status, like the badges: the lines, their dots and the legend */
+.chart .line-online { stroke: var(--online-text); }
+.chart .line-offline { stroke: var(--offline-text); }
+.chart .line-maintenance { stroke: var(--maintenance-text); }
+.chart .point-online, .swatch-online { fill: var(--online-text); background: var(--online-text); }
+.chart .point-offline, .swatch-offline { fill: var(--offline-text); background: var(--offline-text); }
+.chart .point-maintenance, .swatch-maintenance { fill: var(--maintenance-text); background: var(--maintenance-text); }
+
+.chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: 0 0 6px;
+    padding: 0;
+    color: var(--label);
+    font-size: 13px;
+    list-style: none;
+}
+
+.chart-legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.swatch {
+    width: 18px;
+    height: 3px;
+    border-radius: 2px;
 }
 
 .bars {

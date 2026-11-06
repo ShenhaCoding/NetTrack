@@ -30,11 +30,17 @@ for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstar
     window.addEventListener(type, () => { userActive = true; }, { capture: true, passive: true });
 }
 
-async function request(method, path, { query = {}, body, background = false } = {}) {
+// The full address of a backend file, e.g. for a download link: apiUrl('devices.php', { export: 'csv' })
+export function apiUrl(path, query = {}) {
     const url = new URL(path, BASE);
     for (const [key, value] of Object.entries(query)) {
         if (value !== '' && value !== null && value !== undefined) url.searchParams.set(key, value);
     }
+    return url.href;
+}
+
+async function request(method, path, { query = {}, body, background = false } = {}) {
+    const url = apiUrl(path, query);
 
     const options = { method, headers: { Accept: 'application/json' }, credentials: 'same-origin' };
     if (background && !userActive) options.headers['X-NetTrack-Background'] = '1';

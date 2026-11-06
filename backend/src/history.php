@@ -76,11 +76,11 @@ function device_uptime(int $deviceId): ?float
     return uptime_percent(time_per_status(status_periods($deviceId, $now - UPTIME_DAYS * 86400, $now)));
 }
 
-// Devices that went offline in the last 7 days, least reliable first (for Reports).
-function least_reliable_devices(int $limit = 5): array
+// Devices that went offline in the last $days days, least reliable first (for Reports).
+function least_reliable_devices(int $limit = 5, int $days = UPTIME_DAYS): array
 {
     $now = time();
-    $start = $now - UPTIME_DAYS * 86400;
+    $start = $now - $days * 86400;
 
     // A change to offline counts as an outage, except a device's very first status
     $stmt = db()->prepare("SELECT d.id, d.name, d.type, d.status, COUNT(*) AS outages

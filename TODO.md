@@ -39,9 +39,9 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 - [x] 🔴 **"Scan network" button.** On the Devices page: finds every device that answers on a network (a /24 in about 10 seconds) and adds new ones with one click. MAC addresses are still typed in by hand.
 - [x] 🟢 **Ping response time** (ms) for each device, shown in the list, the View popup, the save message and Scan network.
 - [x] 🟡 **Full activity log page.** Activity in the sidebar: every change with search, filters (what, who) and pages.
-- [ ] 🟡 **Devices list extras:** sort by clicking a column header, choose rows per page, and delete several devices at once.
-- [ ] 🟡 **Import and export devices** as a CSV file (Excel can open it).
-- [ ] 🟡 **Reports extras:** choose a date range, export to CSV/PDF, and draw the Offline and Maintenance lines on the chart too.
+- [x] 🟡 **Devices list extras:** sort by clicking a column header, choose 10/25/50/100 rows per page, and Delete selected.
+- [x] 🟡 **Import and export devices** as a CSV file: Export CSV (filtered list) and Import CSV (all or nothing, with a template).
+- [x] 🟡 **Reports extras:** 7/30/90-day range, Online/Offline/Maintenance lines with a legend, Download CSV and Print / Save as PDF.
 
 ## 5. Clean-up
 

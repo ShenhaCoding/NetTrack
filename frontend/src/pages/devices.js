@@ -1,5 +1,5 @@
-// Devices page: live search, filters, pages, and the View / Delete popups.
-// The search is kept in the address bar (?q=&status=&type=&page=), so links
+// Devices page: live search, filters, sorting, pages, Delete selected, and the View / Delete popups.
+// The search is kept in the address bar (?q=&status=&type=&page=&sort=&dir=&per_page=), so links
 // to a filtered list work and Back goes to the previous list.
 
 import { startPage } from '../components/layout.js';
@@ -7,12 +7,13 @@ import { statCards } from '../components/stat-cards.js';
 import { pagination } from '../components/pagination.js';
 import { statusHistory, uptimeClass } from '../components/status-history.js';
 import { startNetworkScan } from './devices-scan.js';
+import { startDeviceImport } from './devices-import.js';
 import { closeMenu } from '../components/menu.js';
 import { setBusy } from '../components/form.js';
 import { showToast } from '../components/toast.js';
 import { icon } from '../components/icons.js';
 import { useLiveStatus } from '../hooks/live-status.js';
-import { api } from '../services/api.js';
+import { api, apiUrl } from '../services/api.js';
 import { DEVICE_STATUSES, DEVICE_TYPES } from '../validation/device.js';
 import { html, render } from '../utils/html.js';
 import { routes, link } from '../routes/index.js';
@@ -31,6 +32,12 @@ const emptyNone = document.querySelector('[data-empty="none"]');
 const viewModal = document.getElementById('view-modal');
 const deleteModal = document.getElementById('delete-modal');
 const deleteForm = deleteModal.querySelector('[data-delete-form]');
+const sortHeaders = document.querySelector('[data-sort-headers]');
+const selectAll = document.querySelector('[data-select-all]');
+const bulkBar = document.querySelector('[data-bulk-bar]');
+const bulkModal = document.getElementById('bulk-delete-modal');
+const bulkForm = bulkModal.querySelector('[data-bulk-delete-form]');
+const exportLink = document.querySelector('[data-export]');
 const cards = statCards(document.querySelector('[data-stat-cards]'));
 // Not called "history": that name is taken by the browser (pushState)
 const historyPanel = statusHistory(viewModal.querySelector('[data-status-history]'));
@@ -38,29 +45,62 @@ const historyPanel = statusHistory(viewModal.querySelector('[data-status-history
 filters.status.append(...Object.entries(DEVICE_STATUSES).map(([value, label]) => new Option(label, value)));
 filters.type.append(...DEVICE_TYPES.map((type) => new Option(type, type)));
 
+const DEFAULTS = { sort: 'name', dir: 'asc', per_page: 10 };
+// The same choices as DEVICE_SORTS and PER_PAGE_CHOICES in backend/src/devices.php
+const SORTS = ['name', 'type', 'ip', 'location', 'status', 'checked'];
+const PER_PAGE = [10, 25, 50, 100];
+
 let query = readQuery();
 let devices = new Map(); // id -> device on this page
 let loads = 0;
 let views = 0;
 let deleting = null;
+let selected = new Set(); // ids of the ticked devices (Delete selected)
 
 function readQuery() {
     const params = new URLSearchParams(window.location.search);
+    const sort = params.get('sort');
+    const perPage = Number(params.get('per_page'));
     return {
         q: params.get('q') ?? '',
         status: params.get('status') ?? '',
         type: params.get('type') ?? '',
         page: Number(params.get('page')) || 1,
+        sort: SORTS.includes(sort) ? sort : DEFAULTS.sort,
+        dir: params.get('dir') === 'desc' ? 'desc' : 'asc',
+        per_page: PER_PAGE.includes(perPage) ? perPage : DEFAULTS.per_page,
     };
 }
 
 const isFiltered = () => query.q !== '' || query.status !== '' || query.type !== '';
-const pageLink = (page) => link(routes.devices, { ...query, page: page > 1 ? page : '' });
+
+// The address bar leaves out the defaults, so a plain list is just devices.html
+const pageLink = (page) => link(routes.devices, {
+    ...query,
+    page: page > 1 ? page : '',
+    sort: query.sort === DEFAULTS.sort ? '' : query.sort,
+    dir: query.dir === DEFAULTS.dir ? '' : query.dir,
+    per_page: query.per_page === DEFAULTS.per_page ? '' : query.per_page,
+});
 
 function showQueryInControls() {
     searchForm.q.value = query.q;
     filters.status.value = query.status;
     filters.type.value = query.type;
+    filters.per_page.value = String(query.per_page);
+    showSort();
+}
+
+// The sorted column's header shows an arrow (style.css reads aria-sort)
+function showSort() {
+    sortHeaders.querySelectorAll('[data-sort]').forEach((button) => {
+        const header = button.closest('th');
+        if (button.dataset.sort === query.sort) {
+            header.setAttribute('aria-sort', query.dir === 'desc' ? 'descending' : 'ascending');
+        } else {
+            header.removeAttribute('aria-sort');
+        }
+    });
 }
 
 // ---- Loading and drawing the list ----
@@ -76,8 +116,12 @@ async function loadDevices() {
         history.replaceState(null, '', pageLink(query.page));
     }
     devices = new Map(data.devices.map((device) => [device.id, device]));
+    selected.clear(); // a new list starts with nothing ticked
+    // Export CSV: every device that matches the search and filters, in this order
+    exportLink.href = apiUrl('devices.php', { export: 'csv', q: query.q, status: query.status, type: query.type, sort: query.sort, dir: query.dir });
     cards.update(data.counts);
     showList(data);
+    showSelection();
 }
 
 function showList(data) {
@@ -114,6 +158,7 @@ function uptimeCell(uptime) {
 function deviceRow(device) {
     return html`
         <tr data-device-id="${device.id}">
+            <td class="col-select" data-admin-only><input type="checkbox" data-select aria-label="Select ${device.name}"></td>
             <td><strong>${device.name}</strong></td>
             <td>${device.type}</td>
             <td class="mono">${device.ip_address}</td>
@@ -155,7 +200,18 @@ searchForm.addEventListener('submit', (event) => {
 });
 
 filters.addEventListener('change', (event) => {
-    changeQuery({ [event.target.name]: event.target.value, page: 1 });
+    const { name, value } = event.target;
+    changeQuery({ [name]: name === 'per_page' ? Number(value) : value, page: 1 });
+});
+
+// Click a header to sort by it; click the same one again to reverse
+sortHeaders.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-sort]');
+    if (!button) return;
+    const sort = button.dataset.sort;
+    const dir = sort === query.sort && query.dir === 'asc' ? 'desc' : 'asc';
+    changeQuery({ sort, dir, page: 1 });
+    showSort();
 });
 filters.addEventListener('submit', (event) => event.preventDefault());
 
@@ -191,12 +247,74 @@ window.addEventListener('popstate', () => {
     loadDevices().catch((error) => showToast(error.message, 'error'));
 });
 
+// ---- Delete selected (administrators only) ----
+
+// The bar with "3 selected", and the "select all" box: ticked, empty or half (some ticked)
+function showSelection() {
+    bulkBar.hidden = selected.size === 0;
+    bulkBar.querySelector('[data-bulk-count]').textContent = selected.size;
+    selectAll.checked = selected.size > 0 && selected.size === devices.size;
+    selectAll.indeterminate = selected.size > 0 && selected.size < devices.size;
+}
+
+rows.addEventListener('change', (event) => {
+    const box = event.target.closest('[data-select]');
+    if (!box) return;
+    const id = Number(box.closest('tr').dataset.deviceId);
+    if (box.checked) selected.add(id);
+    else selected.delete(id);
+    showSelection();
+});
+
+selectAll.addEventListener('change', () => {
+    rows.querySelectorAll('[data-select]').forEach((box) => {
+        box.checked = selectAll.checked;
+        const id = Number(box.closest('tr').dataset.deviceId);
+        if (selectAll.checked) selected.add(id);
+        else selected.delete(id);
+    });
+    showSelection();
+});
+
+bulkBar.querySelector('[data-bulk-clear]').addEventListener('click', () => {
+    selected.clear();
+    rows.querySelectorAll('[data-select]').forEach((box) => { box.checked = false; });
+    showSelection();
+});
+
+// Ask first, with the names of the devices (at most 10, then "and 5 more")
+bulkBar.querySelector('[data-bulk-delete]').addEventListener('click', () => {
+    const names = [...selected].map((id) => devices.get(id)?.name).filter(Boolean);
+    bulkModal.querySelector('[data-bulk-delete-text]').textContent =
+        `Delete ${names.length === 1 ? 'this device' : `these ${names.length} devices`}? This can't be undone.`;
+    render(bulkModal.querySelector('[data-bulk-delete-list]'), html`
+        ${names.slice(0, 10).map((name) => html`<li>${name}</li>`)}
+        ${names.length > 10 && html`<li class="muted">and ${names.length - 10} more</li>`}
+    `);
+    bulkModal.showModal();
+});
+
+bulkForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    setBusy(bulkForm, true);
+    try {
+        const { message } = await api.delete('devices.php', { ids: [...selected].join(',') });
+        showToast(message);
+    } catch (error) {
+        showToast(error.message, 'error');
+    } finally {
+        setBusy(bulkForm, false);
+        bulkModal.close();
+    }
+    loadDevices().catch((error) => showToast(error.message, 'error'));
+});
+
 // ---- View and Delete popups ----
 
 rows.addEventListener('click', (event) => {
     const row = event.target.closest('tr[data-device-id]');
     const device = row && devices.get(Number(row.dataset.deviceId));
-    if (!device) return;
+    if (!device || event.target.closest('.col-select')) return; // ticking a box doesn't open View
 
     if (event.target.closest('[data-delete-device]')) {
         deleting = device;
@@ -261,7 +379,10 @@ deleteForm.addEventListener('submit', async (event) => {
 
 showQueryInControls();
 const user = await startPage('devices', loadDevices);
-if (user.is_admin) startNetworkScan();
+if (user.is_admin) {
+    startNetworkScan();
+    startDeviceImport(() => loadDevices().catch((error) => showToast(error.message, 'error')));
+}
 
 useLiveStatus({
     deviceIds: () => [...devices.keys()],

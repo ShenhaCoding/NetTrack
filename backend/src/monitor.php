@@ -55,15 +55,17 @@ function check_devices(array $devices): void
         $status = $ms[$device['id']] !== null ? 'online' : 'offline';
         $update->execute([$status, $ms[$device['id']], $device['id']]);
 
-        if ($update->rowCount() && $status !== $device['status']) {
+        if (!$update->rowCount()) {
+            continue;
+        }
+        if ($device['last_checked_at'] === null) {
+            // A device's first check only finds its status (e.g. after an import): no alert
             record_status_change((int) $device['id'], $status);
-
-            // A device's first check only finds its status (the save message shows it).
-            // After that, a change is an alert for the bell.
-            if ($device['last_checked_at'] !== null) {
-                $message = $device['name'] . ($status === 'online' ? ' is back online' : ' went offline');
-                log_activity(null, $status, $message, (int) $device['id']);
-            }
+        } elseif ($status !== $device['status']) {
+            // After that, a change is an alert for the bell
+            record_status_change((int) $device['id'], $status);
+            $message = $device['name'] . ($status === 'online' ? ' is back online' : ' went offline');
+            log_activity(null, $status, $message, (int) $device['id']);
         }
     }
 }
@@ -184,28 +186,42 @@ function record_snapshot(): void
         ->execute([...$values, ...$values]);
 }
 
-// Online devices for each of the last 7 days, oldest first.
-// A day with no saved numbers uses the day before.
-function weekly_online(): array
+// The time ranges the Reports page offers, in days
+const REPORT_RANGES = [7, 30, 90];
+
+// Device counts for each of the last $days days, oldest first:
+// [['date', 'label', 'total', 'online', 'offline', 'maintenance'], ...].
+// A day with no saved numbers uses the day before; days before the first saved one are null.
+function daily_counts(int $days): array
 {
     record_snapshot();
+    $from = date('Y-m-d', strtotime('-' . ($days - 1) . ' days'));
 
-    $saved = db()->query('SELECT snapshot_date, online FROM status_snapshots
-                          WHERE snapshot_date > CURDATE() - INTERVAL 7 DAY')
-        ->fetchAll(PDO::FETCH_KEY_PAIR);
-    $before = db()->query('SELECT online FROM status_snapshots
-                           WHERE snapshot_date <= CURDATE() - INTERVAL 7 DAY
-                           ORDER BY snapshot_date DESC LIMIT 1')
-        ->fetchColumn();
-
-    $last = $before === false ? null : (int) $before;
-    $days = [];
-    for ($i = 6; $i >= 0; $i--) {
-        $date = date('Y-m-d', strtotime("-$i days"));
-        if (isset($saved[$date])) {
-            $last = (int) $saved[$date];
-        }
-        $days[] = ['date' => $date, 'label' => $i === 0 ? 'Today' : date('D', strtotime($date)), 'online' => $last];
+    $stmt = db()->prepare('SELECT snapshot_date, total, online, offline, maintenance FROM status_snapshots
+                           WHERE snapshot_date >= ?');
+    $stmt->execute([$from]);
+    $saved = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $saved[$row['snapshot_date']] = $row;
     }
-    return $days;
+    $before = db()->prepare('SELECT total, online, offline, maintenance FROM status_snapshots
+                             WHERE snapshot_date < ? ORDER BY snapshot_date DESC LIMIT 1');
+    $before->execute([$from]);
+    $last = $before->fetch() ?: null;
+
+    $result = [];
+    for ($i = $days - 1; $i >= 0; $i--) {
+        $date = date('Y-m-d', strtotime("-$i days"));
+        $last = $saved[$date] ?? $last;
+        $result[] = [
+            'date'  => $date,
+            'label' => $i === 0 ? 'Today' : date($days <= 7 ? 'D' : 'M j', strtotime($date)), // "Mon" or "Oct 26"
+        ] + array_map(fn($count) => $last ? (int) $count : null, [
+            'total'       => $last['total'] ?? 0,
+            'online'      => $last['online'] ?? 0,
+            'offline'     => $last['offline'] ?? 0,
+            'maintenance' => $last['maintenance'] ?? 0,
+        ]);
+    }
+    return $result;
 }

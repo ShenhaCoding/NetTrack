@@ -1,11 +1,15 @@
 <?php
 // Devices: list, view, add, edit and delete.
 //
-//   GET    devices.php?q=&status=&type=&page=  -> {devices (with uptime), total, page, pages, from, to, counts}
+//   GET    devices.php?q=&status=&type=&page=&sort=&dir=&per_page=
+//                                              -> {devices (with uptime), total, page, pages, from, to, counts}
+//   GET    devices.php?export=csv&q=&status=&type=&sort=&dir=  -> a CSV file of all matching devices
 //   GET    devices.php?id=5                    -> {device, history}
 //   POST   devices.php            {name, ...}  -> {device, pinged, message}   (adds a device)
 //   PUT    devices.php?id=5       {name, ...}  -> {device, pinged, message}   (updates it)
+//   POST   devices.php?action=import {csv}     -> {message, added}   (Import CSV; 422 lists the bad rows)
 //   DELETE devices.php?id=5                    -> {message}
+//   DELETE devices.php?ids=1,2,3               -> {message, deleted}   (Delete selected, up to 100)
 //
 // Form mistakes return 422 with a message per field.
 
@@ -70,6 +74,41 @@ function save_from_request(array $user, ?array $device): never
     ], $device ? 200 : 201);
 }
 
+// Delete several devices at once ("Delete selected"). All or nothing.
+function delete_selected(array $user, string $ids): never
+{
+    $ids = array_slice(array_unique(array_filter(array_map('intval', explode(',', $ids)))), 0, 100);
+    $names = [];
+
+    db()->beginTransaction();
+    try {
+        foreach ($ids as $id) {
+            $device = find_device($id);
+            if (!$device) {
+                continue; // deleted meanwhile (maybe in another tab)
+            }
+            delete_device($id);
+            log_activity($user['id'], 'deleted', "{$device['name']} deleted");
+            $names[] = $device['name'];
+        }
+        record_snapshot();
+        db()->commit();
+    } catch (Throwable $ex) {
+        db()->rollBack();
+        throw $ex;
+    }
+
+    $count = count($names);
+    json_response([
+        'message' => match ($count) {
+            0       => 'Nothing was deleted: those devices were already gone.',
+            1       => "{$names[0]} was deleted.",
+            default => "$count devices were deleted.",
+        },
+        'deleted' => $count,
+    ]);
+}
+
 switch (request_method()) {
     case 'GET':
         if ($id !== null) {
@@ -81,8 +120,18 @@ switch (request_method()) {
             'q'      => trim($_GET['q'] ?? ''),
             'status' => $_GET['status'] ?? '',
             'type'   => $_GET['type'] ?? '',
+            'sort'   => $_GET['sort'] ?? 'name',
+            'dir'    => $_GET['dir'] ?? 'asc',
         ];
-        $result = search_devices($filters, (int) ($_GET['page'] ?? 1), (int) config('devices_per_page'));
+        if (($_GET['export'] ?? '') === 'csv') {
+            send_devices_csv(all_devices($filters));
+        }
+
+        $perPage = (int) ($_GET['per_page'] ?? 0);
+        if (!in_array($perPage, PER_PAGE_CHOICES, true)) {
+            $perPage = (int) config('devices_per_page');
+        }
+        $result = search_devices($filters, (int) ($_GET['page'] ?? 1), $perPage);
         json_response([
             // + the 7-day uptime for the Uptime column
             'devices' => array_map(fn($row) => device_to_array($row) + ['uptime' => device_uptime((int) $row['id'])], $result['rows']),
@@ -95,12 +144,19 @@ switch (request_method()) {
         ]);
 
     case 'POST':
+        if (($_GET['action'] ?? '') === 'import') {
+            $added = import_devices_csv(text_input(request_data(), 'csv'), $user);
+            json_response(['message' => "$added device" . ($added === 1 ? '' : 's') . ' imported.', 'added' => $added]);
+        }
         save_from_request($user, null);
 
     case 'PUT':
         save_from_request($user, device_from_query($id));
 
     case 'DELETE':
+        if (isset($_GET['ids'])) {
+            delete_selected($user, $_GET['ids']);
+        }
         $device = device_from_query($id);
         delete_device($device['id']);
         log_activity($user['id'], 'deleted', "{$device['name']} deleted");

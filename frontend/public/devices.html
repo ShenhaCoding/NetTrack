@@ -35,9 +35,12 @@
                     <h2>Device Inventory</h2>
                     <p>Routers, switches, access points, servers, PCs and printers.</p>
                 </div>
-                <div class="card-actions" data-admin-only>
-                    <button class="btn btn-secondary" type="button" data-open-modal="scan-modal" data-start-scan><span data-icon="radar"></span>Scan network</button>
-                    <a class="btn btn-primary" href="device-form.html"><span data-icon="plus"></span>Add device</a>
+                <div class="card-actions">
+                    <!-- Export CSV downloads the list as it is filtered and sorted (src/pages/devices.js sets the link) -->
+                    <a class="btn btn-secondary" href="#" data-export download><span data-icon="download"></span>Export CSV</a>
+                    <button class="btn btn-secondary" type="button" data-open-modal="import-modal" data-admin-only><span data-icon="upload"></span>Import CSV</button>
+                    <button class="btn btn-secondary" type="button" data-open-modal="scan-modal" data-start-scan data-admin-only><span data-icon="radar"></span>Scan network</button>
+                    <a class="btn btn-primary" href="device-form.html" data-admin-only><span data-icon="plus"></span>Add device</a>
                 </div>
             </div>
 
@@ -55,22 +58,39 @@
                         <option value="">All types</option>
                     </select>
                 </label>
+                <label>
+                    Rows
+                    <select name="per_page">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </label>
                 <a href="devices.html" data-clear-filters hidden>Clear filters</a>
                 <p class="filters-count" data-count></p>
             </form>
 
             <div data-results hidden>
+                <!-- Shown when devices are ticked (administrators only) -->
+                <div class="bulk-bar" data-bulk-bar hidden>
+                    <span><strong data-bulk-count>0</strong> selected</span>
+                    <button class="btn btn-danger btn-small" type="button" data-bulk-delete><span data-icon="trash"></span>Delete selected</button>
+                    <button class="btn btn-secondary btn-small" type="button" data-bulk-clear>Clear</button>
+                </div>
                 <div class="table-wrap">
                     <table class="table">
                         <thead>
-                        <tr>
-                            <th>Device</th>
-                            <th>Type</th>
-                            <th>IP address</th>
-                            <th>Location</th>
-                            <th>Status</th>
+                        <!-- Click a header to sort by it; click again to reverse -->
+                        <tr data-sort-headers>
+                            <th class="col-select" data-admin-only><input type="checkbox" data-select-all aria-label="Select all devices on this page"></th>
+                            <th><button class="sort-btn" type="button" data-sort="name">Device</button></th>
+                            <th><button class="sort-btn" type="button" data-sort="type">Type</button></th>
+                            <th><button class="sort-btn" type="button" data-sort="ip">IP address</button></th>
+                            <th><button class="sort-btn" type="button" data-sort="location">Location</button></th>
+                            <th><button class="sort-btn" type="button" data-sort="status">Status</button></th>
                             <th title="Online time in the last 7 days">Uptime</th>
-                            <th>Last checked</th>
+                            <th><button class="sort-btn" type="button" data-sort="checked">Last checked</button></th>
                             <th class="col-actions">Actions</th>
                         </tr>
                         </thead>
@@ -129,6 +149,32 @@
     </div>
 </dialog>
 
+<!-- Import CSV (administrators only): src/pages/devices-import.js -->
+<dialog class="modal" id="import-modal" aria-labelledby="import-title">
+    <form data-import-form novalidate>
+        <button class="icon-btn modal-close" type="button" data-close-modal aria-label="Close"><span data-icon="x"></span></button>
+        <div class="modal-icon modal-icon-view"><span data-icon="upload"></span></div>
+        <h2 id="import-title">Import devices</h2>
+        <p class="modal-sub">Add many devices at once from a CSV file. Excel and Google Sheets can save one.</p>
+        <div class="modal-fields">
+            <div class="field">
+                <label for="import-file">CSV file</label>
+                <input id="import-file" name="file" type="file" accept=".csv,text/csv" aria-describedby="import-hint">
+                <p class="field-hint" id="import-hint">
+                    Columns: name, type, ip_address, location (needed), and mac_address, manufacturer, notes, status
+                    (auto, online, offline or maintenance; empty = auto). Up to 1000 devices.
+                </p>
+            </div>
+        </div>
+        <p class="import-links"><a href="#" data-import-template>Download a template</a> · <span class="muted">a file from Export CSV works too</span></p>
+        <div data-import-result></div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" type="button" data-close-modal>Cancel</button>
+            <button class="btn btn-primary" type="submit" data-busy-label="Importing…"><span data-icon="upload"></span>Import</button>
+        </div>
+    </form>
+</dialog>
+
 <!-- Scan network (administrators only): filled by src/pages/devices-scan.js -->
 <dialog class="modal modal-wide" id="scan-modal" aria-labelledby="scan-title">
     <button class="icon-btn modal-close" type="button" data-close-modal aria-label="Close"><span data-icon="x"></span></button>
@@ -145,6 +191,20 @@
     </form>
     <div class="scan-results" data-scan-results></div>
     <p class="note"><span data-icon="info"></span>MAC addresses can't be read from inside Docker: type them in when you add a device.</p>
+</dialog>
+
+<dialog class="modal" id="bulk-delete-modal" aria-labelledby="bulk-delete-title">
+    <form data-bulk-delete-form>
+        <button class="icon-btn modal-close" type="button" data-close-modal aria-label="Close"><span data-icon="x"></span></button>
+        <div class="modal-icon modal-icon-delete"><span data-icon="trash"></span></div>
+        <h2 id="bulk-delete-title">Delete devices</h2>
+        <p class="modal-sub" data-bulk-delete-text></p>
+        <ul class="bulk-list" data-bulk-delete-list></ul>
+        <div class="modal-actions modal-actions-split">
+            <button class="btn btn-secondary" type="button" data-close-modal>Cancel</button>
+            <button class="btn btn-danger" type="submit" data-busy-label="Deleting…"><span data-icon="trash"></span>Delete</button>
+        </div>
+    </form>
 </dialog>
 
 <dialog class="modal" id="delete-modal" aria-labelledby="delete-title">

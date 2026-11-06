@@ -1,16 +1,36 @@
-// Reports: online devices over the last 7 days, devices per type, and the least reliable devices.
+// Reports: devices per day (7, 30 or 90 days), devices per type, and the least reliable devices.
+// The range is kept in the address bar (?days=30). Download CSV gives the numbers per day.
 
 import { startPage } from '../components/layout.js';
-import { lineChart } from '../components/line-chart.js';
-import { api } from '../services/api.js';
+import { lineChart, chartLegend } from '../components/line-chart.js';
+import { showToast } from '../components/toast.js';
+import { api, apiUrl } from '../services/api.js';
 import { html, render } from '../utils/html.js';
 import { TYPE_DETAILS } from '../validation/device.js'; // bar names and colours
 import { uptimeClass } from '../components/status-history.js';
 import { routes, link } from '../routes/index.js';
 
+const RANGES = [7, 30, 90]; // the same as REPORT_RANGES in backend/src/monitor.php
+const range = document.querySelector('[data-range]');
+
+function daysFromAddress() {
+    const days = Number(new URLSearchParams(window.location.search).get('days'));
+    return RANGES.includes(days) ? days : 7;
+}
+
+let days = daysFromAddress();
+
 async function load() {
-    const data = await api.get('reports.php');
-    render(document.querySelector('[data-chart]'), lineChart(data.weekly));
+    const data = await api.get('reports.php', { days });
+    range.value = String(data.days);
+    document.querySelector('[data-report-csv]').href = apiUrl('reports.php', { days: data.days, export: 'csv' });
+    document.querySelector('[data-range-text]').textContent =
+        `Online, offline and maintenance devices per day, last ${data.days} days`;
+    document.querySelector('[data-reliability-text]').textContent =
+        `Devices that went offline in the last ${data.days} days, lowest uptime first`;
+
+    render(document.querySelector('[data-legend]'), chartLegend());
+    render(document.querySelector('[data-chart]'), lineChart(data.history));
 
     document.querySelector('[data-total]').textContent = `${data.total} devices in total`;
     const largest = Math.max(...data.types.map((row) => row.count)) || 1;
@@ -55,5 +75,16 @@ function reliabilityTable(devices) {
 }
 
 document.querySelector('[data-print]').addEventListener('click', () => window.print());
+
+range.addEventListener('change', () => {
+    days = Number(range.value);
+    window.history.pushState(null, '', link(routes.reports, { days: days === 7 ? '' : days }));
+    load().catch((error) => showToast(error.message, 'error'));
+});
+
+window.addEventListener('popstate', () => {
+    days = daysFromAddress();
+    load().catch((error) => showToast(error.message, 'error'));
+});
 
 await startPage('reports', load);
