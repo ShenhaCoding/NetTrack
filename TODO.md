@@ -12,7 +12,7 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 - [x] 🟡 **Pages get slower as automatic devices are added.** `status.php` now only reads the saved statuses; the monitor container does all the pinging.
 - [x] 🟢 **After logging out, the Back button showed the old dashboard** (from the browser's back-forward cache). The page now checks the session first and goes to the login page.
 - [x] 🟢 **A deleted account's changes showed as "System"** (and a manual "marked offline" could look like an alert). Each activity entry now keeps the person's name.
-- [ ] 🟢 **The sample data is made up.** 95 of the 96 sample devices have fixed, fake statuses. Replace them with your real devices (router, laptop, phone) set to Automatic (ping).
+- [x] 🟢 **The sample data was made up.** It's removed: new databases start with no devices, and `backend/scripts/remove-sample-data.php` cleans an older database (your own devices stay). Add your real devices (router, laptop, phone) set to Automatic (ping).
 
 ## 2. Test (not checked yet)
 

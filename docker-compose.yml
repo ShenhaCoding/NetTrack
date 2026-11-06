@@ -42,7 +42,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # The database. schema.sql and sample-data.sql are imported the first time.
+  # The database. schema.sql is imported the first time: no devices yet, and the admin account.
   db:
     image: mariadb:10.11
     environment:
@@ -53,9 +53,7 @@ services:
       MARIADB_PASSWORD: nettrack
     volumes:
       - db-data:/var/lib/mysql
-      # Numbered so schema.sql runs first
       - ./databased/schema/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
-      - ./databased/schema/sample-data.sql:/docker-entrypoint-initdb.d/2-sample-data.sql:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s

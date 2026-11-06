@@ -50,11 +50,11 @@ NetTrack/
 │   ├── config/config.php      app settings (ping timing, ports to try)
 │   └── scripts/
 │       ├── check-status.php   the ping checks the monitor container runs every minute
-│       └── migrate.php        brings an existing database up to date
+│       ├── migrate.php        brings an existing database up to date
+│       └── remove-sample-data.php  removes the old made-up sample devices (once per computer)
 ├── databased/
 │   ├── schema/
-│   │   ├── schema.sql         creates the database and tables (a new database)
-│   │   └── sample-data.sql    96 demo devices with history (optional)
+│   │   └── schema.sql         creates the database and tables (a new database)
 │   └── migrations/            changes for databases made before them (run by migrate.php)
 ├── docker/                    Dockerfile + Apache settings
 ├── docker-compose.yml         runs everything in Docker with one command
@@ -128,7 +128,13 @@ docker compose up -d --build
 **Default login:** username `admin`, password `admin123`.
 Change it in **Settings → Accounts**, and add an account for each teammate in **Settings → Users**.
 
-- The database and the 96 sample devices are created automatically the first time (from `databased/schema/`).
+- The database is created automatically the first time (from `databased/schema/schema.sql`), with no devices:
+  add your real ones with **Add Device** or **Scan network**.
+- **Still see made-up devices** like *Lab 1 PC-01* or *Switch SW-02*? Your database is from before the sample data
+  was removed. Run this once (it lists what it would remove; add `--yes` to remove it). Your own devices stay:
+  ```bash
+  docker compose exec app php backend/scripts/remove-sample-data.php
+  ```
 - Code changes show up right away; just refresh the browser.
 - Automatic ping checks run every minute in the background (the `monitor` container).
 - NetTrack starts again by itself whenever Docker Desktop starts. To have it running after every PC restart,
@@ -182,7 +188,8 @@ Good to know:
   long a port took to accept). It's shown under **Last checked** ("2 mins ago · 12 ms"), in the View popup, in
   the save message ("Ping check: Online (12 ms).") and in the Scan network results. A device that suddenly answers
   much slower than usual often points to a network problem.
-- The sample device **NetTrack Host (this PC)** points to `127.0.0.1`, so you can see automatic checks working right away.
+- To see automatic checks working right away, add a device with the IP `127.0.0.1` (the NetTrack container itself)
+  set to **Automatic (ping)**: it shows Online within a second.
 
 ## Status history and uptime
 

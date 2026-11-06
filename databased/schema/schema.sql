@@ -1,8 +1,8 @@
 -- ============================================================
 --  NetTrack database
 --
---  Docker creates the database from this file the first time it starts,
---  then adds sample-data.sql (demo data).
+--  Docker creates the database from this file the first time it starts:
+--  no devices yet, and the admin account (password in README.md).
 --
 --  WARNING: running it again deletes all NetTrack data.
 -- ============================================================
