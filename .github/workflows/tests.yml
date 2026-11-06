@@ -1,0 +1,26 @@
+# Runs the automated tests (tests/run.php) on GitHub after every push and for every pull request,
+# the same way as on your PC: docker compose run --rm tests
+#
+# On GitHub, a green check next to a commit means every test passed; a red X means one failed.
+# Click it (or open the Actions tab) to see which test failed and why.
+
+name: Tests
+
+on:
+  push:          # every push, to any branch
+  pull_request:  # and every pull request, e.g. test -> main
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v5
+
+      - name: Run the tests
+        run: docker compose run --rm tests
+
+      - name: Show the database log (only when something failed)
+        if: failure()
+        run: docker compose logs db

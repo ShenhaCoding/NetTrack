@@ -12,6 +12,7 @@ The pages are plain HTML files; JavaScript asks the PHP backend for the data as 
 
 ```
 NetTrack/
+├── .github/workflows/tests.yml  GitHub runs the automated tests after every push
 ├── frontend/                  ← everything the browser loads
 │   ├── public/                the pages
 │   │   ├── login.html         Sign in
@@ -357,6 +358,11 @@ minute longer, because Docker builds the tests container.
 - `tests/run.php` starts a small web server inside the tests container, then the tests send requests to the API
   the way the pages do and check the answers (status codes, messages, what was saved).
 - Only one file: `docker compose run --rm tests php tests/run.php devices` (any part of the file name).
+
+**GitHub runs them too**, after every push and for every pull request (`.github/workflows/tests.yml`). Next to
+each commit on GitHub you'll see a green check (all tests passed) or a red X (one failed). Click it, or open the
+**Actions** tab, to see which test failed and why. Before merging `test` into `main`, make sure its newest commit
+has the green check.
 
 | File | What it tests |
 |---|---|
