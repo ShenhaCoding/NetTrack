@@ -32,6 +32,11 @@
     --maintenance-soft: #f3efcf;
     --maintenance-text: #6f6012;
 
+    /* The lines on the Reports chart ("Device status over time") */
+    --chart-online: #00ff00;
+    --chart-offline: #ff0000;
+    --chart-maintenance: #ff7f00;
+
     --danger: #b93a35;
     --danger-dark: #9c2f2b;
     --chart-line: #4a7fef;
@@ -1398,6 +1403,12 @@ th[aria-sort="descending"] .sort-btn::after { content: '↓'; opacity: 1; }
     gap: 22px;
 }
 
+/* The cards may be narrower than the chart; on a phone the chart scrolls inside its card
+   instead of making the whole page wider than the screen */
+.reports > * {
+    min-width: 0;
+}
+
 .chart-scroll {
     overflow-x: auto;
 }
@@ -1441,18 +1452,14 @@ th[aria-sort="descending"] .sort-btn::after { content: '↓'; opacity: 1; }
     font-size: 13px;
 }
 
-.chart .value {
-    fill: var(--text);
-    font-size: 11.5px;
-    font-weight: 700;
-}
-
 .chart .grid { stroke: #e6eaed; }
 .chart .axis { stroke: #b9c0c6; }
 
 .chart .line {
     fill: none;
     stroke-width: 2.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
 }
 
 .chart .point {
@@ -1460,13 +1467,44 @@ th[aria-sort="descending"] .sort-btn::after { content: '↓'; opacity: 1; }
     stroke-width: 1.5;
 }
 
-/* One colour per status, like the badges: the lines, their dots and the legend */
-.chart .line-online { stroke: var(--online-text); }
-.chart .line-offline { stroke: var(--offline-text); }
-.chart .line-maintenance { stroke: var(--maintenance-text); }
-.chart .point-online, .swatch-online { fill: var(--online-text); background: var(--online-text); }
-.chart .point-offline, .swatch-offline { fill: var(--offline-text); background: var(--offline-text); }
-.chart .point-maintenance, .swatch-maintenance { fill: var(--maintenance-text); background: var(--maintenance-text); }
+/* A light fill under the Online line */
+.chart .area-online {
+    fill: var(--chart-online);
+    opacity: .1;
+}
+
+/* Days before NetTrack saved any numbers */
+.chart .no-history { fill: #f3f5f7; }
+.chart .no-history-text { font-size: 13px; }
+
+/* Today's numbers at the end of the lines. Dark text, because bright green
+   letters on white are hard to read; each number sits at the end of its line. */
+.chart .end-value {
+    fill: var(--text);
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+/* Point at a day: it lights up and shows that day's numbers */
+.chart .day-hover {
+    fill: transparent;
+    cursor: default;
+}
+
+.chart .day-hover:hover { fill: rgba(44, 74, 110, .06); }
+
+/* Only the day areas react to the mouse, so the whole day can be pointed at */
+.chart .line, .chart .point, .chart .area-online, .chart .end-value, .chart .no-history, .chart .no-history-text {
+    pointer-events: none;
+}
+
+/* One colour per status (--chart-online, ... at the top): the lines, their dots and the legend */
+.chart .line-online { stroke: var(--chart-online); }
+.chart .line-offline { stroke: var(--chart-offline); }
+.chart .line-maintenance { stroke: var(--chart-maintenance); }
+.chart .point-online, .swatch-online { fill: var(--chart-online); background: var(--chart-online); }
+.chart .point-offline, .swatch-offline { fill: var(--chart-offline); background: var(--chart-offline); }
+.chart .point-maintenance, .swatch-maintenance { fill: var(--chart-maintenance); background: var(--chart-maintenance); }
 
 .chart-legend {
     display: flex;
@@ -1498,7 +1536,7 @@ th[aria-sort="descending"] .sort-btn::after { content: '↓'; opacity: 1; }
 
 .bar-row {
     display: grid;
-    grid-template-columns: 110px 1fr 40px;
+    grid-template-columns: 110px 1fr 72px;
     align-items: center;
     gap: 16px;
     font-size: 13px;
@@ -1507,6 +1545,26 @@ th[aria-sort="descending"] .sort-btn::after { content: '↓'; opacity: 1; }
 .bar-label {
     color: var(--label);
     font-weight: 700;
+    text-decoration: none;
+}
+
+.bar-label:hover {
+    color: var(--navy);
+    text-decoration: underline;
+}
+
+/* "75%" after the count */
+.bar-share {
+    margin-left: 8px;
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+/* "None yet: Switches, Servers, ..." under the bars */
+.bar-none {
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 12.5px;
 }
 
 .bar-track {
@@ -2137,7 +2195,7 @@ th[aria-sort="descending"] .sort-btn::after { content: '↓'; opacity: 1; }
     .donut-wrap { justify-content: center; }
     .legend { min-width: 0; width: 100%; }
     .filters-count { width: 100%; margin-left: 0; }
-    .bar-row { grid-template-columns: 90px 1fr 32px; gap: 10px; }
+    .bar-row { grid-template-columns: 90px 1fr 64px; gap: 10px; }
     .details { grid-template-columns: 105px minmax(0, 1fr); }
     /* Latest changes: "how long" goes under the time */
     .changes li { grid-template-columns: auto minmax(0, 1fr); row-gap: 0; }

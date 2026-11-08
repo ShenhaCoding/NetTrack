@@ -43,6 +43,23 @@ test('Activity lists every change, newest first, with who did it', function () {
     same(['deleted'], array_values($actions), 'the "deleted" filter');
 });
 
+test('Activity shows the last 24 hours unless another time is chosen', function () {
+    $insert = db()->prepare('INSERT INTO activity_logs (user_id, action, message, created_at) VALUES (NULL, ?, ?, ?)');
+    $insert->execute(['updated', 'Time test: 2 hours ago', date('Y-m-d H:i:s', time() - 2 * 3600)]);
+    $insert->execute(['updated', 'Time test: 5 days ago', date('Y-m-d H:i:s', time() - 5 * 86400)]);
+    $insert->execute(['updated', 'Time test: 40 days ago', date('Y-m-d H:i:s', time() - 40 * 86400)]);
+
+    $found = fn($days) => array_column(admin()->get("activity.php?q=Time+test&days=$days")->data['items'], 'message');
+    same(['Time test: 2 hours ago'], $found('1'), 'the last 24 hours');
+    same(['Time test: 2 hours ago'], $found('3'), 'the last 3 days');
+    same(['Time test: 2 hours ago', 'Time test: 5 days ago'], $found('7'), 'the last 7 days');
+    same(['Time test: 2 hours ago'], $found(''), 'no choice = the last 24 hours');
+    same(['Time test: 2 hours ago', 'Time test: 5 days ago'], $found('30'), 'the last 30 days');
+    same(['Time test: 2 hours ago', 'Time test: 5 days ago', 'Time test: 40 days ago'], $found('all'), 'all time');
+    same(1, admin()->get('activity.php?days=2')->data['days'], 'a time not offered = 24 hours');
+    same(0, admin()->get('activity.php?days=all')->data['days'], 'all time = 0');
+});
+
 test('Reports gives one row per day for 7, 30 or 90 days', function () {
     foreach ([7, 30, 90] as $days) {
         $response = admin()->get("reports.php?days=$days");

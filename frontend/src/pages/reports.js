@@ -30,26 +30,43 @@ async function load() {
         `Devices that went offline in the last ${data.days} days, lowest uptime first`;
 
     render(document.querySelector('[data-legend]'), chartLegend());
-    render(document.querySelector('[data-chart]'), lineChart(data.history));
+    const chart = document.querySelector('[data-chart]');
+    render(chart, lineChart(data.history));
+    chart.scrollLeft = chart.scrollWidth; // on a phone the chart scrolls: start at today, the newest day
 
-    document.querySelector('[data-total]').textContent = `${data.total} devices in total`;
-    const largest = Math.max(...data.types.map((row) => row.count)) || 1;
-    render(document.querySelector('[data-bars]'), data.types.map(({ type, count }) => html`
-        <div class="bar-row">
-            <span class="bar-label">${TYPE_DETAILS[type]?.plural ?? type}</span>
-            <span class="bar-track">
-                <span class="bar-fill" style="width: ${Math.round(count / largest * 1000) / 10}%; background: ${TYPE_DETAILS[type]?.color ?? 'var(--border)'}"></span>
-            </span>
-            <strong class="bar-count">${count}</strong>
-        </div>
-    `));
+    document.querySelector('[data-total]').textContent = `${data.total} device${data.total === 1 ? '' : 's'} in total`;
+    render(document.querySelector('[data-bars]'), typeBars(data.types, data.total));
 
-    render(document.querySelector('[data-reliability]'), reliabilityTable(data.least_reliable));
+    render(document.querySelector('[data-reliability]'), reliabilityTable(data.least_reliable, data.days));
 }
 
-// Devices that went offline this week: how often, for how long, and their uptime
-function reliabilityTable(devices) {
-    if (!devices.length) return html`<p class="muted">No device went offline in the last 7 days.</p>`;
+// Devices by type: one bar per type you have, most first. A bar's length is its share of all
+// devices (3 of 4 = 75%), so a full bar means every device is that type. Types with no devices
+// are listed underneath. Click a type to see those devices.
+function typeBars(types, total) {
+    if (!total) return html`<p class="muted">No devices yet. Add them on the Devices page.</p>`;
+    const used = types.filter((row) => row.count > 0).sort((a, b) => b.count - a.count);
+    const unused = types.filter((row) => row.count === 0).map((row) => TYPE_DETAILS[row.type]?.plural ?? row.type);
+    return html`
+        ${used.map(({ type, count }) => {
+            const share = count / total * 100;
+            return html`
+                <div class="bar-row">
+                    <a class="bar-label" href="${link(routes.devices, { type })}">${TYPE_DETAILS[type]?.plural ?? type}</a>
+                    <span class="bar-track" title="${count} of ${total} devices">
+                        <span class="bar-fill" style="width: ${Math.round(share * 10) / 10}%; background: ${TYPE_DETAILS[type]?.color ?? 'var(--border)'}"></span>
+                    </span>
+                    <span class="bar-count"><strong>${count}</strong><span class="bar-share">${Math.round(share)}%</span></span>
+                </div>
+            `;
+        })}
+        ${unused.length > 0 && html`<p class="bar-none">None yet: ${unused.join(', ')}</p>`}
+    `;
+}
+
+// Devices that went offline in the chosen days: how often, for how long, and their uptime
+function reliabilityTable(devices, days) {
+    if (!devices.length) return html`<p class="muted">No device went offline in the last ${days} days.</p>`;
     return html`
         <div class="table-wrap">
             <table class="table">

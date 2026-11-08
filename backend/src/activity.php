@@ -25,12 +25,31 @@ function recent_activity(int $limit = 6): array
     return array_map('activity_to_array', $rows);
 }
 
+// The Activity page's "When" choices, in days. Without a choice it shows the last 24 hours,
+// so the page isn't one long list; "All time" (0) shows everything.
+const ACTIVITY_RANGES = [1, 3, 7, 30];
+const ACTIVITY_DEFAULT_DAYS = 1; // same as DEFAULT_DAYS in frontend/src/pages/activity.js
+
+// ?days= as a number of days: 1, 3, 7 or 30, 0 for "all", and 1 for anything else.
+function activity_days(string $days): int
+{
+    if ($days === 'all') {
+        return 0;
+    }
+    return in_array((int) $days, ACTIVITY_RANGES, true) ? (int) $days : ACTIVITY_DEFAULT_DAYS;
+}
+
 // The Activity page: search, filter and split into pages.
-// $filters = q (text in the message), action, by ('people' or 'system').
+// $filters = q (text in the message), action, by ('people' or 'system'), days (0 = all time).
 function search_activity(array $filters, int $page, int $perPage): array
 {
     $where = [];
     $params = [];
+
+    if ($filters['days'] > 0) {
+        $where[] = 'a.created_at >= ?';
+        $params[] = date('Y-m-d H:i:s', time() - $filters['days'] * 86400); // "1 day" = the last 24 hours
+    }
 
     if ($filters['q'] !== '') {
         $where[] = 'a.message LIKE ?';
@@ -60,6 +79,7 @@ function search_activity(array $filters, int $page, int $perPage): array
 
     return [
         'items' => array_map('activity_to_array', $stmt->fetchAll()),
+        'days'  => $filters['days'],
         'total' => $total,
         'page'  => $page,
         'pages' => $pages,

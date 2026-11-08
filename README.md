@@ -242,9 +242,14 @@ still has to be typed in: Docker can't see it.
 
 ## Reports
 
-- **Device status over time:** green Online, red Offline and amber Maintenance lines, one point per day. Choose
-  **Last 7 days**, **30 days** or **90 days** (kept in the address bar: `reports.html?days=30`). Point at a dot to
-  see the date and number. Days before NetTrack had any numbers stay empty.
+- **Device status over time:** green Online, red Offline and orange Maintenance lines, one point per day. Choose
+  **Last 7 days**, **30 days** or **90 days** (kept in the address bar: `reports.html?days=30`). Today's numbers
+  are at the end of the lines; point at any day to see its date and numbers. The scale fits your devices (0 to 5
+  for 4 devices, 0 to 125 for 96), and days before NetTrack saved any numbers are grey with **No history yet**.
+  On a phone the chart scrolls sideways inside its card, starting at today.
+- **Devices by type:** one bar per type you have, most first, with the count and its share ("3 75%"). A bar's
+  length is its share of all devices, so a full bar would mean every device is that type. Types with no devices
+  are listed under the bars ("None yet: ..."). Click a type to see those devices on the Devices page.
 - **Download CSV** saves the numbers per day (date, total, online, offline, maintenance).
 - **Print / Save as PDF** opens the print window; choose **Save as PDF** there to get a PDF file.
 - **Least reliable devices** follows the chosen range too.
@@ -254,6 +259,10 @@ still has to be typed in: Docker can't see it.
 **Activity** in the sidebar (or **View all** on the dashboard) lists every change, newest first: devices added,
 edited, deleted, status changes and alerts, with who did it (a person, or NetTrack itself). Search the text,
 filter by what happened or by who, and move through the pages. The search is kept in the address bar.
+
+**When** keeps the list short: it shows the **last 24 hours** unless you choose the last 3, 7 or 30 days, or
+**All time** (to find something older). The 24 hours are `ACTIVITY_DEFAULT_DAYS` in `backend/src/activity.php`
+and `DEFAULT_DAYS` in `frontend/src/pages/activity.js`.
 
 Uptime = time online ÷ (time online + time offline). **Maintenance** is planned, so that time isn't counted.
 A device's history starts the day it's added. Devices from before this feature start on the day the database was updated.
@@ -356,7 +365,7 @@ file in `databased/migrations/` (for existing ones). Write it so it's safe to ru
 docker compose run --rm tests
 ```
 
-This runs every test (51 now) in about 20 seconds and ends with **All 51 tests passed**, or lists the ones that
+This runs every test (52 now) in about 20 seconds and ends with **All 52 tests passed**, or lists the ones that
 failed and why. Run it before you push, and always before merging `test` into `main`. The first run takes a
 minute longer, because Docker builds the tests container.
 

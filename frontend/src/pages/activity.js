@@ -1,5 +1,6 @@
 // Activity page: every change, with live search, filters and pages.
-// The search is kept in the address bar (?q=&action=&by=&page=), so Back works.
+// The search is kept in the address bar (?q=&action=&by=&days=&page=), so Back works.
+// "When" shows the last 24 hours unless another time is chosen (days is then in the address bar).
 
 import { startPage } from '../components/layout.js';
 import { pagination } from '../components/pagination.js';
@@ -9,6 +10,7 @@ import { html, render } from '../utils/html.js';
 import { routes, link } from '../routes/index.js';
 
 const SEARCH_DELAY_MS = 400;
+const DEFAULT_DAYS = '1'; // same as ACTIVITY_DEFAULT_DAYS in backend/src/activity.php
 
 const searchForm = document.querySelector('[data-search-form]');
 const filters = document.querySelector('[data-filters]');
@@ -28,17 +30,19 @@ function readQuery() {
         q: params.get('q') ?? '',
         action: params.get('action') ?? '',
         by: params.get('by') ?? '',
+        days: params.get('days') ?? '', // '' = the last 24 hours
         page: Number(params.get('page')) || 1,
     };
 }
 
-const isFiltered = () => query.q !== '' || query.action !== '' || query.by !== '';
+const isFiltered = () => query.q !== '' || query.action !== '' || query.by !== '' || query.days !== '';
 const pageLink = (page) => link(routes.activity, { ...query, page: page > 1 ? page : '' });
 
 function showQueryInControls() {
     searchForm.q.value = query.q;
     filters.action.value = query.action;
     filters.by.value = query.by;
+    filters.days.value = query.days || DEFAULT_DAYS;
 }
 
 async function loadActivity() {
@@ -90,13 +94,17 @@ searchForm.addEventListener('submit', (event) => {
     changeQuery({ q: searchForm.q.value.trim(), page: 1 });
 });
 
-filters.addEventListener('change', (event) => changeQuery({ [event.target.name]: event.target.value, page: 1 }));
+filters.addEventListener('change', (event) => {
+    const { name, value } = event.target;
+    // The default time isn't put in the address bar
+    changeQuery({ [name]: name === 'days' && value === DEFAULT_DAYS ? '' : value, page: 1 });
+});
 filters.addEventListener('submit', (event) => event.preventDefault());
 
 clearLink.addEventListener('click', (event) => {
     event.preventDefault();
     clearTimeout(searchTimer);
-    changeQuery({ q: '', action: '', by: '', page: 1 });
+    changeQuery({ q: '', action: '', by: '', days: '', page: 1 });
     showQueryInControls();
 });
 
