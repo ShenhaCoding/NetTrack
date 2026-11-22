@@ -4,7 +4,7 @@ This guide puts NetTrack on a free cloud server, so it's open at **https://nettr
 day and night, even when your laptop is off. It takes about an hour the first time.
 
 ```
-Anyone, anywhere (browser) ──https──►  Cloud server (Oracle or Azure, Singapore)
+Anyone, anywhere (browser) ──https──►  Cloud server (Azure, East Asia)
                                          ├─ caddy     https certificate, the front door
                                          ├─ app       the NetTrack website
                                          ├─ db        the database (all NetTrack data)
@@ -27,7 +27,8 @@ GitHub (the code) ──download / update──► Cloud server
 - A **server account**, one of:
   - **Oracle Cloud Always Free**: free forever, 2 CPUs and 12 GB of memory. Needs a card to check who you are
     (the free server isn't charged).
-  - **Azure for Students**: free for 12 months with your school email, no card. 1 GB of memory (enough).
+  - **Azure for Students**: free for 12 months, no card. You verify with your school email or the GitHub Student
+    Developer Pack. 1 GB of memory (enough). **This is what NetTrack runs on now.**
 - A **DuckDNS** account (free): [duckdns.org](https://www.duckdns.org), sign in with GitHub or Google.
 - A **Tailscale** account (free): [tailscale.com](https://tailscale.com), for your group.
 - Someone with **admin rights on the GitHub repository**, for step 4.
@@ -59,15 +60,29 @@ laptop, steps 4 and 5 on the server.
 
 ### Azure for Students
 
-1. Sign up at [azure.microsoft.com/free/students](https://azure.microsoft.com/free/students) with your school email.
-2. **Create a resource → Virtual machine**:
-   - **Region:** (Asia Pacific) Southeast Asia, or the nearest one your student account allows
-   - **Image:** Ubuntu Server **24.04** LTS
-   - **Size:** **B2ats v2** (or another size marked *Free services eligible*)
-   - **Authentication:** SSH public key, *Generate new key pair*. Download the `.pem` file when asked and keep it safe.
-   - **Inbound ports:** SSH (22), HTTP (80), HTTPS (443)
-   - **Disk:** keep a size the free plan covers (see **Free services** in Azure)
-3. Write down the **Public IP address**. The user name is **azureuser**.
+1. Go to [azure.microsoft.com/free/students](https://azure.microsoft.com/free/students) → **Start free**.
+   - **Your school email is refused** ("Your email domain is not currently registered")? Get the
+     [GitHub Student Developer Pack](https://education.github.com/pack) first; its benefits start 3 days after
+     approval. Then, in a private (InPrivate) window: **Start free** → on the Microsoft sign-in page **Sign-in options →
+     Sign in with GitHub** → at **Academic verification** choose **GitHub** as the verification method.
+   - Fill in your profile (country, phone for a text code). No card is asked.
+2. **Virtual machines → + Create → Virtual machine**:
+   - **Resource group:** new, `nettrack`. **Name:** `nettrack`.
+   - **Region:** **(Asia Pacific) East Asia**. Student accounts don't get every size everywhere: Southeast Asia said
+     *Size not available* for the free size, East Asia (Hong Kong) worked.
+   - **Availability options:** **No infrastructure redundancy required** (zones can make sizes unavailable).
+   - **Image:** Ubuntu Server **24.04** LTS - x64 Gen2
+   - **Size:** **See all sizes** → search `B2ats` → **Standard_B2ats_v2** (2 vCPUs, 1 GiB). Don't keep the size Azure
+     picks by itself: Standard_D2s_v3 costs about $90 a month and would use up the credit.
+   - **Authentication:** SSH public key, username `azureuser`, *Generate new key pair*, name `nettrack_key`.
+   - **Public inbound ports:** **HTTP (80), HTTPS (443) and SSH (22)**.
+   - **Disks tab:** OS disk size **64 GiB (P6)**, Premium SSD (the free plan covers this size).
+   - **Networking tab:** tick *Delete public IP and NIC when VM is deleted*.
+   - **Management tab:** **untick Enable auto-shutdown**. It's on by default (7 PM) and would turn NetTrack off every
+     evening.
+3. **Review + create**: check that the ports say HTTP, HTTPS and SSH and auto-shutdown says Off → **Create** →
+   **Download private key and create resource** (`nettrack_key.pem`, keep it safe).
+4. **Go to resource** and write down the **Public IP address**. The user name is **azureuser**.
 
 ## Step 2: Get nettrack.duckdns.org
 
@@ -83,6 +98,8 @@ In PowerShell on your laptop (use your key file, IP address and user name):
 ```powershell
 ssh -i C:\Users\you\Downloads\nettrack.key ubuntu@203.0.113.10
 ```
+
+(On Azure: `ssh -i C:\Users\you\Downloads\nettrack_key.pem azureuser@203.0.113.10`.)
 
 Type `yes` the first time. Windows says the key file is "unprotected"? Allow only yourself to read it, then try again:
 
@@ -126,10 +143,13 @@ It asks you a few things:
 | It asks | Type |
 |---|---|
 | Website address | just Enter (`nettrack.duckdns.org`) |
-| DuckDNS token | the token from step 2 (it isn't shown while you type or paste) |
-| Router address | your router, e.g. `192.168.100.1` (for **Checks paused**) |
-| Admin password (twice) | a new, strong password for the `admin` account |
+| DuckDNS token | the **whole** token from step 2: **triple-click** it on duckdns.org (a double-click only takes the part before the first dash), copy, then paste with **right-click** or **Ctrl+Shift+V**. Nothing shows while you paste; it then says *Token received (ends with …)*. |
+| Router address | your router, e.g. `192.168.100.1` (for **Checks paused**). Don't leave it empty. |
+| Admin password (twice) | a new, strong password for the `admin` account (typing is safer than pasting) |
 | Install Tailscale? | Enter (yes), then open the link it shows and sign in with your group's Tailscale account |
+
+Stopped halfway, or an error? Run the same command again. It keeps what's already done (Docker, `deploy/.env`, the
+database) and still asks for the admin password while it's `admin123`.
 
 What it does: installs Docker, makes `deploy/.env` (the address, your DuckDNS token and long random database
 passwords, readable only by you), starts NetTrack with https, sets the admin password, and turns on a nightly
@@ -145,8 +165,8 @@ is better).
 
 1. Install Tailscale from [tailscale.com/download](https://tailscale.com/download) and sign in with the **same**
    account as the server.
-2. Share your network through it. In a terminal opened as administrator, with your network (the first three numbers
-   of your devices' IP addresses, then `.0/24`):
+2. Share your network through it. In **PowerShell as administrator** (Start → PowerShell → right-click → *Run as
+   administrator*), with your network (the first three numbers of your devices' IP addresses, then `.0/24`):
    ```
    tailscale set --advertise-routes=192.168.100.0/24
    ```
@@ -157,8 +177,13 @@ is better).
 Check it on the server: `ping -c 2 192.168.100.1` should get replies. Within a minute **Checks paused** goes away and
 the devices show their real status.
 
-Good to know: response times are now longer (the trip to Singapore and back, often 30–60 ms). The computer only
-shares the network it's connected to: a laptop at home shares your home network, not the school's.
+Good to know:
+
+- Response times are now longer: the trip to the server and back, often 100–200 ms.
+- The computer only shares the network it's connected to: a laptop at home shares your home network, not the school's.
+- On a laptop, turn on **Run unattended** in the Tailscale menu (tray icon by the clock), so it keeps sharing while
+  you're signed out or the screen is locked. It can't while the laptop is off or asleep.
+- Another computer on the same network can share it too (same steps), so the checks keep running when one is off.
 
 ## Step 7: Fill it in
 

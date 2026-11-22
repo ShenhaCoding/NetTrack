@@ -2,7 +2,7 @@
 # there, keep using docker-compose.yml in the main folder.
 #
 # deploy/setup.sh starts it the first time. After that, in this deploy folder:
-#   Get the newest code:     bash update.sh
+#   Get the newest code:     bash update.sh   (it runs docker compose build, then up)
 #   See what it's doing:     docker compose logs -f
 #   Restart everything:      docker compose restart
 #
@@ -14,10 +14,12 @@
 
 name: nettrack-server
 
-# The same PHP + Apache image as on your laptop (docker/Dockerfile), with the server settings
+# The same PHP + Apache image as on your laptop (docker/Dockerfile), with the server settings.
+# Only "app" builds it; monitor and duckdns use the same image (building it three times at
+# once makes Docker fail with "already exists"). So: docker compose build, then up.
 x-php: &php
-  build: ../docker
   image: nettrack-server-php
+  pull_policy: never # it's built here, never downloaded
   working_dir: /var/www/html
   volumes:
     - ..:/var/www/html
@@ -45,6 +47,7 @@ services:
   # The website. Not reachable from the internet by itself: Caddy passes the visits on.
   app:
     <<: *php
+    build: ../docker
 
   # Updates the database (databased/migrations), then checks the automatic devices every minute.
   # It reaches your network through Tailscale on this server (DEPLOY.md, step 6).

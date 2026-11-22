@@ -19,7 +19,8 @@ else
 fi
 
 cd deploy
-docker compose up -d --build --remove-orphans --wait
+docker compose build # only app builds; monitor and duckdns use its image
+docker compose up -d --remove-orphans --wait
 docker compose exec -T app php backend/scripts/migrate.php
 if docker compose ps --services --status running | grep -qx caddy; then
     docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile

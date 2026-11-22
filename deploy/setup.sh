@@ -15,6 +15,16 @@ NETTRACK_DIR=$(cd .. && pwd)
 title() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 fail() { printf '\n\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
 
+# Hidden answers (token, passwords): some terminals wrap pasted text in invisible codes
+# ("bracketed paste"). Ask the terminal not to, and remove them if they still come.
+[[ -t 1 ]] && printf '\033[?2004l'
+read_hidden() { # read_hidden "Question: " -> $REPLY
+    read -rsp "$1"
+    echo
+    REPLY=${REPLY//$'\e[200~'/}
+    REPLY=${REPLY//$'\e[201~'/}
+}
+
 [[ $EUID -eq 0 ]] || fail "Run it with sudo:  sudo bash deploy/setup.sh"
 # shellcheck disable=SC1091
 [[ -f /etc/os-release ]] && . /etc/os-release
@@ -44,6 +54,8 @@ if ((memory_mb < 2000)) && [[ -z $(swapon --show) ]]; then
     mkswap /swapfile >/dev/null
     swapon /swapfile
     grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >>/etc/fstab
+elif [[ -n $(swapon --show) ]]; then
+    echo "$memory_mb MB of memory plus $(swapon --show --noheadings | awk 'NR == 1 {print $3}') of swap: enough."
 else
     echo "$memory_mb MB of memory: enough."
 fi
@@ -88,10 +100,16 @@ Put the old deploy/.env back, or delete the database with:  cd deploy && docker 
     duckdns_token=
     if [[ $domain == *.duckdns.org ]]; then
         profiles=caddy,duckdns
-        read -rsp "DuckDNS token (duckdns.org, top of the page; it isn't shown): " duckdns_token
-        echo
-        [[ $duckdns_token =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] ||
-            fail "That doesn't look like a DuckDNS token (like a1b2c3d4-1234-...)."
+        echo "Paste your DuckDNS token (duckdns.org, top of the page). It isn't shown while you paste."
+        echo "If Ctrl+V doesn't paste here, right-click or press Ctrl+Shift+V."
+        read_hidden "DuckDNS token: "
+        # Keep only the token itself, also when the word "token" or spaces were copied along
+        duckdns_token=$(grep -oiE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' <<<"$REPLY" | head -1 | tr 'A-F' 'a-f' || true)
+        if [[ -z $duckdns_token ]]; then
+            [[ -z $REPLY ]] && fail "Nothing was pasted. Run the setup again and paste with right-click or Ctrl+Shift+V."
+            fail "That doesn't look like a DuckDNS token (it should be like a1b2c3d4-1234-5678-9abc-def012345678; got ${#REPLY} characters)."
+        fi
+        echo "Token received (ends with ...${duckdns_token: -4})."
     fi
 
     echo
@@ -127,18 +145,26 @@ EOF
 fi
 
 title "5/7  Starting NetTrack (the first time takes a few minutes)"
-docker compose up -d --build --wait
+docker compose build # only app builds; monitor and duckdns use its image
+docker compose up -d --wait
 docker compose exec -T app php backend/scripts/migrate.php >/dev/null
 echo "NetTrack is running."
 
 title "6/7  Admin password"
-if $first_time || [[ ${1:-} == --admin-password ]]; then
+# Still admin123 from schema.sql (also after a setup that stopped halfway)? Then ask for a new one.
+default_password=false
+if docker compose exec -T app php -r 'require "backend/src/bootstrap.php";
+    $hash = db()->query("SELECT password_hash FROM users WHERE username = '"'"'admin'"'"'")->fetchColumn();
+    exit($hash && password_verify("admin123", $hash) ? 0 : 1);'; then
+    default_password=true
+fi
+if $first_time || $default_password || [[ ${1:-} == --admin-password ]]; then
     echo "Choose the password of the admin account (at least 8 characters; it isn't shown)."
     while true; do
-        read -rsp "Admin password: " password
-        echo
-        read -rsp "Type it again:  " again
-        echo
+        read_hidden "Admin password: "
+        password=$REPLY
+        read_hidden "Type it again:  "
+        again=$REPLY
         if ((${#password} < 8)); then
             echo "Use at least 8 characters."
         elif [[ $password != "$again" ]]; then
