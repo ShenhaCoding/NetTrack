@@ -56,6 +56,12 @@ function request_data(): array
     return $data;
 }
 
+// True when NetTrack is opened over https (app_url in the config), as on a server.
+function uses_https(): bool
+{
+    return str_starts_with(strtolower((string) config('app_url')), 'https://');
+}
+
 // One text value from request_data(). Lists and objects count as empty.
 function text_input(array $input, string $key): string
 {

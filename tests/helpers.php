@@ -208,6 +208,21 @@ function add_device(array $fields = []): array
     return $response->data['device'];
 }
 
+// Run a PHP script from backend/scripts the way you would in a terminal, with $input typed in.
+// Returns ['exit' => code, 'output' => what it printed, 'errors' => what it printed as errors].
+function run_php_script(string $script, array $arguments = [], string $input = ''): array
+{
+    $process = proc_open([PHP_BINARY, $script, ...$arguments], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+        $pipes, dirname(__DIR__));
+    fwrite($pipes[0], $input);
+    fclose($pipes[0]);
+    $output = stream_get_contents($pipes[1]);
+    $errors = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    return ['exit' => proc_close($process), 'output' => $output, 'errors' => $errors];
+}
+
 // "user1", "user2", ... so tests never pick a name that's already taken.
 function unique_name(string $prefix): string
 {

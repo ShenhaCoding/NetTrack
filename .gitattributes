@@ -1,0 +1,4 @@
+# The server scripts run on Linux: keep their line endings Linux-style, also on Windows
+*.sh text eol=lf
+deploy/Caddyfile text eol=lf
+deploy/.env.example text eol=lf

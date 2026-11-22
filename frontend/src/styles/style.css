@@ -889,6 +889,30 @@ a.page-link:hover {
     color: var(--online-text);
 }
 
+.alert-warning {
+    background: var(--maintenance-soft);
+    color: var(--maintenance-text);
+}
+
+/* "Checks paused" under the header (components/checks-notice.js) */
+.checks-notice {
+    align-items: flex-start;
+    line-height: 1.5;
+}
+
+.checks-notice svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.checks-notice p {
+    margin: 0;
+}
+
+.checks-since {
+    opacity: .8;
+}
+
 /* ---------- Popups ---------- */
 
 .modal {

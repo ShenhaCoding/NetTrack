@@ -36,7 +36,8 @@ if (PHP_SAPI !== 'cli') {
     apply_new_migrations();
 
     // SameSite=Lax: other websites can't use our session cookie.
-    session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
+    // Secure on a server with https: the cookie is never sent unencrypted.
+    session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => uses_https()]);
     // Keep session files longer than the idle sign-out, so the sign-out decides
     ini_set('session.gc_maxlifetime', (string) ($config['login']['idle_minutes'] * 60 + 3600));
     session_start();

@@ -10,6 +10,7 @@
 CREATE DATABASE IF NOT EXISTS nettrack CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE nettrack;
 
+DROP TABLE IF EXISTS monitor_state;
 DROP TABLE IF EXISTS login_attempts;
 DROP TABLE IF EXISTS status_changes;
 DROP TABLE IF EXISTS activity_logs;
@@ -94,6 +95,15 @@ CREATE TABLE status_snapshots (
     offline       INT UNSIGNED NOT NULL,
     maintenance   INT UNSIGNED NOT NULL
 ) ENGINE=InnoDB;
+
+-- What the monitor saves about itself, for the "Checks paused" notice (backend/src/monitor.php)
+CREATE TABLE monitor_state (
+    id            TINYINT UNSIGNED PRIMARY KEY,  -- always 1: there is one row
+    last_round_at DATETIME NULL,                 -- the monitor's last round (one every minute)
+    paused_since  DATETIME NULL                  -- since when it can't reach your network (NULL = it can)
+) ENGINE=InnoDB;
+
+INSERT INTO monitor_state (id) VALUES (1);
 
 -- Default administrator (password in README.md; change it in Settings -> Accounts).
 INSERT INTO users (username, email, role, password_hash) VALUES

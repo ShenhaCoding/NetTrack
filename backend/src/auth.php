@@ -233,8 +233,13 @@ function change_password(int $userId, array $input): array
     }
 
     if (!$errors) {
-        db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
-            ->execute([password_hash($new, PASSWORD_DEFAULT), $userId]);
+        set_password($userId, $new);
     }
     return $errors;
+}
+
+function set_password(int $userId, string $password): void
+{
+    db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+        ->execute([password_hash($password, PASSWORD_DEFAULT), $userId]);
 }

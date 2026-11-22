@@ -1,7 +1,8 @@
 <?php
 // Alerts for the bell: devices that went offline or came back online.
+// Also whether the automatic checks are paused, for the notice on every page.
 //
-//   GET  alerts.php                          -> {alerts, unread}
+//   GET  alerts.php                          -> {alerts, unread, checks}
 //   POST alerts.php?action=seen  {seen_id}   -> {unread}   (the bell popup was opened)
 //
 // Pages ask for these every 30 seconds (frontend/src/hooks/alerts.js).
@@ -13,7 +14,11 @@ session_write_close(); // the session isn't changed, so other requests don't wai
 $action = $_GET['action'] ?? '';
 
 if (request_method() === 'GET') {
-    json_response(['alerts' => latest_alerts(), 'unread' => unread_alert_count($user['id'])]);
+    json_response([
+        'alerts' => latest_alerts(),
+        'unread' => unread_alert_count($user['id']),
+        'checks' => checks_status(), // {paused: false} or {paused: true, reason, since, message}
+    ]);
 }
 
 if (request_method() === 'POST' && $action === 'seen') {

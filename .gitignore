@@ -1,6 +1,10 @@
 # Each teammate's own settings (see backend/config/config.php)
 backend/config/config.local.php
 
+# The server's passwords and address (made by deploy/setup.sh) and its database backups
+deploy/.env
+deploy/backups/
+
 # Editor and OS files
 .idea/
 .vscode/

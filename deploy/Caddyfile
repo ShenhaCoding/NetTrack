@@ -1,0 +1,18 @@
+# Caddy: the front door of NetTrack on the server (deploy/docker-compose.yml).
+# It gets a free https certificate for your address (Let's Encrypt) and renews it by itself,
+# sends http:// visitors to https://, and passes every visit on to the NetTrack website.
+# DOMAIN comes from deploy/.env, e.g. nettrack.duckdns.org.
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		# Browsers only use https for this address from now on (1 year)
+		Strict-Transport-Security "max-age=31536000"
+		# Don't tell visitors which programs run the website
+		-Server
+		-X-Powered-By
+	}
+
+	reverse_proxy app:80
+}

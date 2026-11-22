@@ -29,6 +29,11 @@ return [
         // If ping gets no answer (Windows PCs, printers), these ports are tried: web (80, 443),
         // SSH (22), Windows (135, 445, Remote Desktop 3389), printers (9100), iPhones (62078).
         'ports'            => [80, 443, 22, 135, 445, 3389, 9100, 62078],
+        // An address in your network that is always on, usually your router (e.g. 192.168.100.1).
+        // If it doesn't answer, NetTrack can't reach your network: the checks pause and devices
+        // keep their status instead of all turning Offline. Empty = don't check.
+        // Set it on a server outside your network (NETWORK_CHECK in deploy/.env, see DEPLOY.md).
+        'network_check'    => getenv('NETWORK_CHECK') ?: '',
     ],
 
     // Login protection (backend/src/auth.php)
@@ -41,18 +46,20 @@ return [
     // Email alerts (backend/src/email-alerts.php). Each person turns them on in Settings -> Accounts.
     // Out of the box they go to Mailpit, a pretend inbox at http://localhost:8025 (nothing is really
     // sent). To send real emails, put your email account in config.local.php: see README.md.
+    // On a server the MAIL_* values in deploy/.env are used; an empty MAIL_HOST sends no emails.
     'email' => [
-        'host'     => 'mailpit', // e.g. smtp.gmail.com
-        'port'     => 1025,      // e.g. 587
-        'secure'   => '',        // '' = none (Mailpit), 'tls' = STARTTLS (port 587), 'ssl' = port 465
-        'username' => '',
-        'password' => '',        // for Gmail: an app password, not your normal password
-        'from'     => 'nettrack@localhost',
+        'host'     => getenv('MAIL_HOST') === false ? 'mailpit' : getenv('MAIL_HOST'), // e.g. smtp.gmail.com
+        'port'     => (int) (getenv('MAIL_PORT') ?: 1025), // e.g. 587
+        'secure'   => getenv('MAIL_SECURE') ?: '',         // '' = none (Mailpit), 'tls' = STARTTLS (port 587), 'ssl' = port 465
+        'username' => getenv('MAIL_USERNAME') ?: '',
+        'password' => getenv('MAIL_PASSWORD') ?: '',       // for Gmail: an app password, not your normal password
+        'from'     => getenv('MAIL_FROM') ?: 'nettrack@localhost',
         'every_minutes' => 10,   // at most one alert email per person this often; alerts in between come together
     ],
 
-    // The address people open NetTrack at, for the link in emails
-    'app_url' => 'http://localhost:8080',
+    // The address people open NetTrack at, for the link in emails.
+    // When it starts with https:// (on a server), the sign-in cookie is only sent over https.
+    'app_url' => getenv('APP_URL') ?: 'http://localhost:8080',
 
     'devices_per_page' => 10,
 ];

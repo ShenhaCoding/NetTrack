@@ -1,7 +1,7 @@
 # Apache rules for the project folder:
 #   frontend/      the pages, styles and scripts the browser loads
 #   backend/api/   the JSON the pages ask for
-# backend/src, backend/config, backend/scripts, databased, docker and tests each have
+# backend/src, backend/config, backend/scripts, databased, deploy, docker and tests each have
 # their own .htaccess that blocks the browser.
 
 DirectoryIndex index.html
@@ -12,10 +12,21 @@ Options -Indexes
 # Hide the git, editor and Claude folders
 RedirectMatch 404 /\.(git|idea|claude)
 
-# Block the Docker settings (database passwords) and the team notes (README.md, TODO.md)
-<FilesMatch "^(docker-compose\.yml|.+\.md)$">
+# Block the Docker settings (database passwords), the server passwords (.env)
+# and the team notes (README.md, TODO.md, DEPLOY.md)
+<FilesMatch "^(docker-compose\.yml|\.env.*|.+\.md)$">
     Require all denied
 </FilesMatch>
+
+<IfModule mod_headers.c>
+    # Other websites can't show NetTrack inside a frame (a trick to make you click things)
+    Header always set X-Frame-Options "DENY"
+    Header always set Content-Security-Policy "frame-ancestors 'none'"
+    # Files are only used as what they are (a text file is never run as a script)
+    Header always set X-Content-Type-Options "nosniff"
+    # Links to other websites don't tell them which NetTrack page you were on
+    Header always set Referrer-Policy "same-origin"
+</IfModule>
 
 # Make the browser check for a newer copy of pages, styles and scripts, so a
 # normal refresh shows code changes. Unchanged files still come from the cache.

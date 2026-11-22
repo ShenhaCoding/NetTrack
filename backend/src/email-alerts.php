@@ -24,6 +24,9 @@ function set_email_alerts(int $userId, bool $on): void
 // every_minutes ago (then the alerts wait for the next one). Returns how many emails were sent.
 function send_alert_emails(): int
 {
+    if (config('email')['host'] === '') {
+        return 0; // no email account set up on this server
+    }
     $every = (int) config('email')['every_minutes'];
     $people = db()->query("SELECT id, username, email, alerts_emailed_id FROM users
                            WHERE email_alerts = 1

@@ -6,9 +6,12 @@
 // accepts a connection (config 'monitor' => 'ports').
 
 // Ping a device right after it's saved, so its status is correct at once.
-// Returns the new status, or null if it isn't automatic.
+// Returns the new status, or null if it isn't automatic or the checks are paused.
 function check_device_now(int $id): ?string
 {
+    if (checks_paused_for_network()) {
+        return null; // it would look Offline; the monitor checks it when the network is back
+    }
     $stmt = db()->prepare("SELECT id, name, ip_address, status, last_checked_at FROM devices
                            WHERE id = ? AND auto_check = 1 AND status <> 'maintenance'");
     $stmt->execute([$id]);
@@ -18,6 +21,85 @@ function check_device_now(int $id): ?string
     }
     check_devices([$device]);
     return find_device($id)['status'];
+}
+
+// ---- Checks paused ----
+// On a server outside your network (DEPLOY.md), NetTrack reaches your devices through a computer
+// in your network. When that computer is off, every device would look Offline. So each round first
+// tries one address that is always on, usually your router (config 'monitor' => 'network_check').
+// No answer = NetTrack can't reach your network: the checks pause and devices keep their status.
+// Every page shows a "Checks paused" notice then, and also when the monitor itself stopped.
+
+// One round of the monitor (backend/scripts/check-status.php runs one every minute):
+// the network check, then the devices that are due.
+// Returns how many devices were checked, or null while the checks are paused.
+function run_monitor_round(): ?int
+{
+    $reachable = network_reachable();
+    $wasPaused = checks_paused_for_network();
+
+    if (!$reachable && !$wasPaused) {
+        db()->exec('UPDATE monitor_state SET paused_since = NOW() WHERE id = 1');
+        $address = config('monitor')['network_check'];
+        log_activity(null, 'updated', "Checks paused: NetTrack can't reach your network ($address didn't answer)");
+    } elseif ($reachable && $wasPaused) {
+        db()->exec('UPDATE monitor_state SET paused_since = NULL WHERE id = 1');
+        log_activity(null, 'updated', 'Checks started again: NetTrack can reach your network');
+    }
+    db()->exec('UPDATE monitor_state SET last_round_at = NOW() WHERE id = 1');
+
+    return $reachable ? run_status_checks() : null;
+}
+
+// True when the network check address answers a ping or one of its usual ports (or none is set).
+function network_reachable(): bool
+{
+    $address = (string) config('monitor')['network_check'];
+    if ($address === '') {
+        return true;
+    }
+    return ping_many(['check' => $address])['check'] !== null
+        || open_port_many(['check' => $address])['check'] !== null;
+}
+
+// ['last_round_at' => ..., 'paused_since' => ...]; null = no round yet / not paused.
+function monitor_state(): array
+{
+    return db()->query('SELECT last_round_at, paused_since FROM monitor_state WHERE id = 1')->fetch()
+        ?: ['last_round_at' => null, 'paused_since' => null];
+}
+
+function checks_paused_for_network(): bool
+{
+    return monitor_state()['paused_since'] !== null;
+}
+
+// For the notice on every page (backend/api/alerts.php):
+// ['paused' => false], or ['paused' => true, 'reason' => 'network' or 'stopped', 'since', 'message'].
+function checks_status(): array
+{
+    $state = monitor_state();
+    if ($state['paused_since'] !== null) {
+        return [
+            'paused'  => true,
+            'reason'  => 'network',
+            'since'   => when_label(strtotime($state['paused_since'])),
+            'message' => "NetTrack can't reach your network, so devices keep their last status. "
+                . 'The checks start again by themselves when it can.',
+        ];
+    }
+    // The monitor runs a round every minute; none for a few minutes = it stopped
+    $late = max(180, 3 * (int) config('monitor')['interval_seconds']);
+    if ($state['last_round_at'] !== null && strtotime($state['last_round_at']) < time() - $late) {
+        return [
+            'paused'  => true,
+            'reason'  => 'stopped',
+            'since'   => when_label(strtotime($state['last_round_at'])),
+            'message' => "The automatic checks aren't running, so device statuses aren't updated. "
+                . 'They start again when the monitor runs.',
+        ];
+    }
+    return ['paused' => false];
 }
 
 // Ping every automatic device not checked in the last minute.

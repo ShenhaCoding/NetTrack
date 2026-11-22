@@ -45,26 +45,31 @@ NetTrack/
 │   │   ├── scan.php           Scan network (administrators only)
 │   │   ├── account.php        save your own profile, change your password
 │   │   ├── users.php          every account: add, edit, delete (administrators only)
-│   │   └── alerts.php         alerts for the bell in the page header
+│   │   └── alerts.php         alerts for the bell in the page header, and whether the checks are paused
 │   ├── src/                   PHP code the API uses (database, login, devices, activity, history, ping checks)
 │   ├── config/config.php      app settings (ping timing, ports to try)
 │   └── scripts/
 │       ├── check-status.php   the ping checks the monitor container runs every minute
 │       ├── migrate.php        brings an existing database up to date
+│       ├── set-password.php   gives an account a new password from the command line
 │       └── remove-sample-data.php  removes the old made-up sample devices (once per computer)
 ├── databased/
 │   ├── schema/
 │   │   └── schema.sql         creates the database and tables (a new database)
 │   └── migrations/            changes for databases made before them (run by migrate.php)
+├── deploy/                    ← NetTrack on a server (see DEPLOY.md): its Docker file, Caddy (https),
+│                              setup.sh, update.sh, backup.sh. Not used on your laptop.
 ├── docker/                    Dockerfile + Apache settings
 ├── docker-compose.yml         runs everything in Docker with one command
+├── DEPLOY.md                  how to put NetTrack online
 ├── tests/                     automated tests (docker compose run --rm tests)
 └── index.html                 sends you to frontend/public/login.html
 ```
 
 The browser can only open `frontend/` and `backend/api/`. `backend/src`, `backend/config`, `backend/scripts`,
-`databased`, `docker` and `tests` each have an `.htaccess` with `Require all denied`, and the root `.htaccess`
-blocks `docker-compose.yml` and the notes (`README.md`, `TODO.md`).
+`databased`, `deploy`, `docker` and `tests` each have an `.htaccess` with `Require all denied`, and the root `.htaccess`
+blocks `docker-compose.yml`, `.env` files and the notes (`README.md`, `TODO.md`, `DEPLOY.md`). It also tells
+browsers never to show NetTrack inside another website's frame.
 
 **Where do I change things?**
 
@@ -150,6 +155,7 @@ Change it in **Settings → Accounts**, and add an account for each teammate in 
 | `docker compose logs -f app` | See PHP errors |
 | `docker compose up -d --build` | Start again after changing a file in `docker/` |
 | `docker compose run --rm tests` | Run the automated tests (see Automated tests) |
+| `docker compose exec app php backend/scripts/set-password.php admin` | Give an account a new password (forgot it?) |
 
 > Want different settings on your computer (for example a longer ping wait)? Create `backend/config/config.local.php`:
 > ```php
@@ -190,6 +196,18 @@ Good to know:
   much slower than usual often points to a network problem.
 - To see automatic checks working right away, add a device with the IP `127.0.0.1` (the NetTrack container itself)
   set to **Automatic (ping)**: it shows Online within a second.
+
+### Checks paused
+
+When NetTrack can't check devices right now, every page shows a yellow **Checks paused** notice under the header,
+and devices keep their last status instead of all turning Offline (so no flood of "went offline" alerts):
+
+- **It can't reach your network.** On a server (see [DEPLOY.md](DEPLOY.md)) NetTrack reaches your devices through a
+  computer in your network. Each minute it first tries one address that's always on, usually your router:
+  `'network_check'` in `backend/config/config.php` (`NETWORK_CHECK` in `deploy/.env` on the server). No answer =
+  the checks pause. They start again by themselves when it answers. Activity shows when they paused and started
+  again. On your laptop `network_check` is empty, so this never happens there.
+- **The checks stopped**: the monitor hasn't run for 3 minutes (for example the `monitor` container is stopped).
 
 ## Status history and uptime
 
@@ -347,6 +365,7 @@ Edit and Delete buttons, and the server refuses those changes from them anyway (
 | `status_changes` | Every status change of every device, for the history and uptime in the **View** popup |
 | `status_snapshots` | Device counts for each day, for the **Device status over time** chart |
 | `login_attempts` | Wrong passwords of the last day, for locking the login |
+| `monitor_state` | One row: when the monitor last ran, and since when it can't reach your network (**Checks paused**) |
 
 ### Updating the database
 
@@ -359,13 +378,29 @@ Adding a table or column? Put it in `databased/schema/schema.sql` (for new datab
 file in `databased/migrations/` (for existing ones). Write it so it's safe to run twice:
 `CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`.
 
+## Putting NetTrack online
+
+[DEPLOY.md](DEPLOY.md) puts NetTrack on a free cloud server (Oracle Cloud or Azure for Students) at
+**https://nettrack.duckdns.org**, so it stays online when your laptop is off. The server runs the same Docker
+containers, with the online settings in `deploy/`:
+
+- `deploy/docker-compose.yml`: only **Caddy** is open to the internet. It gets a free https certificate by itself.
+  The website and the database aren't reachable directly, and phpMyAdmin, Mailpit and the tests don't run.
+- `deploy/.env`: the address and long random passwords, made by `deploy/setup.sh`. Never in git.
+- The sign-in cookie is only sent over https there (`APP_URL` starts with `https://`), and PHP errors go to the
+  log instead of the page.
+- **Tailscale** on one computer in your network lets the server ping your devices. While that computer is off,
+  NetTrack shows **Checks paused** (see Automatic status).
+
+Nothing changes for your laptop: keep using `docker compose up -d` in the main folder.
+
 ## Automated tests
 
 ```bash
 docker compose run --rm tests
 ```
 
-This runs every test (52 now) in about 20 seconds and ends with **All 52 tests passed**, or lists the ones that
+This runs every test (60 now) in about 20 seconds and ends with **All 60 tests passed**, or lists the ones that
 failed and why. Run it before you push, and always before merging `test` into `main`. The first run takes a
 minute longer, because Docker builds the tests container.
 
@@ -386,6 +421,7 @@ has the green check.
 | `tests/devices-test.php` | Add, edit, delete, 422 for wrong data, the same IP twice, search, filters, sorting, pages, the ping after saving, CSV export and import |
 | `tests/reports-test.php` | Dashboard counts, alerts and the bell, Activity, Reports and its CSV, least reliable devices |
 | `tests/users-test.php` | What a Viewer can't do, the account form, the last Administrator, deleting yourself, changing your password, the Email alerts switch |
+| `tests/checks-test.php` | Checks paused (can't reach the network, the monitor stopped) and starting again, `set-password.php`, the https-only cookie, no emails without `MAIL_HOST` |
 | `tests/units-test.php` | Small functions called directly: durations, uptime %, Scan network ranges, CSV helpers, alert emails, migrations safe to run twice |
 
 To add a test, put it in one of those files (or a new `tests/something-test.php`):

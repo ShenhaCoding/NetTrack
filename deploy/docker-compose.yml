@@ -1,0 +1,127 @@
+# NetTrack on a server, open to the internet (see DEPLOY.md). Not for your laptop:
+# there, keep using docker-compose.yml in the main folder.
+#
+# deploy/setup.sh starts it the first time. After that, in this deploy folder:
+#   Get the newest code:     bash update.sh
+#   See what it's doing:     docker compose logs -f
+#   Restart everything:      docker compose restart
+#
+# The address and passwords come from deploy/.env (made by setup.sh, never in git).
+# What's different from docker-compose.yml:
+#   - only Caddy is open to the internet (https); the website and the database are not
+#   - strong passwords from .env; no phpMyAdmin, Mailpit or tests
+#   - PHP errors go to the log, never onto the page (php.ini)
+
+name: nettrack-server
+
+# The same PHP + Apache image as on your laptop (docker/Dockerfile), with the server settings
+x-php: &php
+  build: ../docker
+  image: nettrack-server-php
+  working_dir: /var/www/html
+  volumes:
+    - ..:/var/www/html
+    - ./php.ini:/usr/local/etc/php/conf.d/zz-server.ini:ro
+  environment:
+    DB_HOST: db
+    DB_PORT: 3306
+    DB_NAME: nettrack
+    DB_USER: nettrack
+    DB_PASSWORD: ${DB_PASSWORD:?deploy/.env is missing. Run deploy/setup.sh first}
+    APP_URL: https://${DOMAIN:?deploy/.env is missing. Run deploy/setup.sh first}
+    NETWORK_CHECK: ${NETWORK_CHECK:-}
+    MAIL_HOST: ${MAIL_HOST:-}
+    MAIL_PORT: ${MAIL_PORT:-587}
+    MAIL_SECURE: ${MAIL_SECURE:-tls}
+    MAIL_USERNAME: ${MAIL_USERNAME:-}
+    MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    MAIL_FROM: ${MAIL_FROM:-}
+  depends_on:
+    db:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  # The website. Not reachable from the internet by itself: Caddy passes the visits on.
+  app:
+    <<: *php
+
+  # Updates the database (databased/migrations), then checks the automatic devices every minute.
+  # It reaches your network through Tailscale on this server (DEPLOY.md, step 6).
+  monitor:
+    <<: *php
+    command: sh -c "php backend/scripts/migrate.php && exec php backend/scripts/check-status.php --watch"
+
+  # The database. schema.sql is imported the first time; setup.sh then sets the admin password.
+  # The data stays in the db-data volume when containers restart or update.
+  db:
+    image: mariadb:10.11
+    environment:
+      TZ: Asia/Manila   # same as 'timezone' in backend/config/config.php
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?deploy/.env is missing. Run deploy/setup.sh first}
+      MARIADB_DATABASE: nettrack
+      MARIADB_USER: nettrack
+      MARIADB_PASSWORD: ${DB_PASSWORD:?deploy/.env is missing. Run deploy/setup.sh first}
+    volumes:
+      - db-data:/var/lib/mysql
+      - ../databased/schema/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # The front door (Caddyfile): https with a free certificate that renews itself.
+  # Runs when COMPOSE_PROFILES in .env has "caddy".
+  caddy:
+    image: caddy:2.10
+    profiles: [caddy]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data       # the certificate
+      - caddy-config:/config
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  # Keeps nettrack.duckdns.org pointing at this server, also if its public IP address changes.
+  # Runs when COMPOSE_PROFILES in .env has "duckdns".
+  duckdns:
+    <<: *php
+    profiles: [duckdns]
+    environment:
+      DOMAIN: ${DOMAIN}
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:-}
+    depends_on: []
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          echo "$$(date '+%F %T')  DuckDNS update: $$(curl -fsS --max-time 30 "https://www.duckdns.org/update?domains=$${DOMAIN%%.*}&token=$${DUCKDNS_TOKEN}&ip=")"
+          sleep 300
+        done
+
+  # Instead of Caddy and DuckDNS, later: Cloudflare Tunnel with your own domain (DEPLOY.md, "Later").
+  # Runs when COMPOSE_PROFILES in .env has "cloudflare".
+  cloudflared:
+    image: cloudflare/cloudflared:2025.10.0
+    profiles: [cloudflare]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

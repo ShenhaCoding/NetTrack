@@ -58,6 +58,8 @@ function save_from_request(array $user, ?array $device): never
         if ($pinged) {
             $response = response_label($saved); // e.g. "Ping check: Online (12 ms)."
             $message .= ' Ping check: ' . DEVICE_STATUSES[$pinged] . ($response ? " ($response)" : '') . '.';
+        } elseif ($saved['auto_check'] && $saved['status'] !== 'maintenance' && checks_paused_for_network()) {
+            $message .= " Checks are paused (NetTrack can't reach your network), so it's checked when they start again.";
         }
         record_status_change($savedId, $saved['status']);
         record_snapshot();

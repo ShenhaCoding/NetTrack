@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# Turns a new Ubuntu 24.04 server into the NetTrack server (DEPLOY.md, step 5).
+# Run it in the NetTrack folder:   sudo bash deploy/setup.sh
+#
+# It installs Docker, makes deploy/.env (the address and long random passwords), starts NetTrack
+# with https, asks for the admin password, turns on a daily database backup and, if you want,
+# installs Tailscale. Safe to run again: it keeps deploy/.env and the database.
+# A new admin password on a later run:   sudo bash deploy/setup.sh --admin-password
+
+set -euo pipefail
+
+cd "$(dirname "$0")" # the deploy folder
+NETTRACK_DIR=$(cd .. && pwd)
+
+title() { printf '\n\033[1m%s\033[0m\n' "$*"; }
+fail() { printf '\n\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
+
+[[ $EUID -eq 0 ]] || fail "Run it with sudo:  sudo bash deploy/setup.sh"
+# shellcheck disable=SC1091
+[[ -f /etc/os-release ]] && . /etc/os-release
+[[ ${ID:-} == ubuntu ]] || fail "This script is for Ubuntu 24.04. This server runs ${PRETTY_NAME:-something else}."
+
+# The normal account you signed in with (ubuntu on Oracle, azureuser on Azure)
+USER_NAME=${SUDO_USER:-root}
+
+title "1/7  Docker"
+if command -v docker >/dev/null && docker compose version >/dev/null 2>&1; then
+    echo "Docker is already installed."
+else
+    apt-get update
+    apt-get install -y docker.io docker-compose-v2
+fi
+systemctl enable --now docker
+if [[ $USER_NAME != root ]]; then
+    usermod -aG docker "$USER_NAME" # docker without sudo, after you sign in again
+fi
+
+title "2/7  Memory"
+memory_mb=$(free -m | awk '/^Mem:/ {print $2}')
+if ((memory_mb < 2000)) && [[ -z $(swapon --show) ]]; then
+    echo "Only $memory_mb MB of memory: adding 2 GB of swap (extra memory on the disk)."
+    fallocate -l 2G /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile >/dev/null
+    swapon /swapfile
+    grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >>/etc/fstab
+else
+    echo "$memory_mb MB of memory: enough."
+fi
+
+title "3/7  Web ports"
+# Oracle's Ubuntu blocks everything except SSH (/etc/iptables/rules.v4): allow http and https.
+# The cloud's own firewall has to allow them too (DEPLOY.md, step 1).
+RULES=/etc/iptables/rules.v4
+if [[ -f $RULES ]] && grep -q -- '-A INPUT -j REJECT' "$RULES"; then
+    for rule in "-p tcp -m state --state NEW -m tcp --dport 80 -j ACCEPT" \
+        "-p tcp -m state --state NEW -m tcp --dport 443 -j ACCEPT" \
+        "-p udp -m udp --dport 443 -j ACCEPT"; do
+        grep -qF -- "-A INPUT $rule" "$RULES" || sed -i "/-A INPUT -j REJECT/i -A INPUT $rule" "$RULES"
+        # shellcheck disable=SC2086
+        if ! iptables -C INPUT $rule 2>/dev/null; then
+            line=$(iptables -L INPUT --line-numbers -n | awk '$2 == "REJECT" {print $1; exit}')
+            iptables -I INPUT "${line:-1}" $rule
+        fi
+    done
+    echo "Opened ports 80 and 443 (http and https)."
+else
+    echo "Nothing to open on this server."
+fi
+
+title "4/7  Settings (deploy/.env)"
+first_time=false
+if [[ -f .env ]]; then
+    echo "deploy/.env is already there: keeping its address and passwords."
+else
+    if docker volume inspect nettrack-server_db-data >/dev/null 2>&1; then
+        fail "The NetTrack database already exists, but deploy/.env (its passwords) is gone.
+Put the old deploy/.env back, or delete the database with:  cd deploy && docker compose down -v"
+    fi
+    first_time=true
+
+    read -rp "Website address [nettrack.duckdns.org]: " domain
+    domain=${domain:-nettrack.duckdns.org}
+    [[ $domain =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ && $domain == *.* ]] ||
+        fail "\"$domain\" isn't a website address like nettrack.duckdns.org."
+
+    profiles=caddy
+    duckdns_token=
+    if [[ $domain == *.duckdns.org ]]; then
+        profiles=caddy,duckdns
+        read -rsp "DuckDNS token (duckdns.org, top of the page; it isn't shown): " duckdns_token
+        echo
+        [[ $duckdns_token =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] ||
+            fail "That doesn't look like a DuckDNS token (like a1b2c3d4-1234-...)."
+    fi
+
+    echo
+    echo "With your router's address, NetTrack notices when it can't reach your network"
+    echo "(\"Checks paused\") instead of marking every device Offline."
+    read -rp "Router address, e.g. 192.168.100.1 (empty = skip): " network_check
+    if [[ -n $network_check && ! $network_check =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+        fail "\"$network_check\" isn't an IP address like 192.168.100.1."
+    fi
+
+    (
+        umask 077
+        cat >.env <<EOF
+# NetTrack server settings, made by deploy/setup.sh on $(date '+%Y-%m-%d').
+# Private: don't share this file or put it in git. What each line means: .env.example
+DOMAIN=$domain
+COMPOSE_PROFILES=$profiles
+DUCKDNS_TOKEN=$duckdns_token
+DB_PASSWORD=$(openssl rand -hex 24)
+DB_ROOT_PASSWORD=$(openssl rand -hex 24)
+NETWORK_CHECK=$network_check
+MAIL_HOST=
+MAIL_PORT=587
+MAIL_SECURE=tls
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_FROM=
+CLOUDFLARE_TUNNEL_TOKEN=
+EOF
+    )
+    chown "$USER_NAME" .env
+    echo "Made deploy/.env (only $USER_NAME can read it)."
+fi
+
+title "5/7  Starting NetTrack (the first time takes a few minutes)"
+docker compose up -d --build --wait
+docker compose exec -T app php backend/scripts/migrate.php >/dev/null
+echo "NetTrack is running."
+
+title "6/7  Admin password"
+if $first_time || [[ ${1:-} == --admin-password ]]; then
+    echo "Choose the password of the admin account (at least 8 characters; it isn't shown)."
+    while true; do
+        read -rsp "Admin password: " password
+        echo
+        read -rsp "Type it again:  " again
+        echo
+        if ((${#password} < 8)); then
+            echo "Use at least 8 characters."
+        elif [[ $password != "$again" ]]; then
+            echo "The two don't match. Try again."
+        else
+            break
+        fi
+    done
+    printf '%s\n' "$password" | docker compose exec -T app php backend/scripts/set-password.php admin
+    unset password again
+else
+    echo "Keeping the admin password. (A new one: sudo bash deploy/setup.sh --admin-password)"
+fi
+
+title "7/7  Daily backup and Tailscale"
+# A copy of the database every night at 2:30, in deploy/backups (backup.sh keeps 14)
+echo "30 2 * * * $USER_NAME bash $NETTRACK_DIR/deploy/backup.sh >/dev/null 2>&1" >/etc/cron.d/nettrack-backup
+echo "Daily database backup: on (deploy/backups)."
+
+# Tailscale lets this server reach the devices in your own network (DEPLOY.md, step 6)
+if command -v tailscale >/dev/null; then
+    echo "Tailscale is already installed."
+    tailscale set --accept-routes 2>/dev/null || true
+else
+    read -rp "Install Tailscale now, to check the devices in your own network? [Y/n] " answer
+    if [[ ! ${answer:-} =~ ^[Nn] ]]; then
+        curl -fsSL https://tailscale.com/install.sh | sh
+        echo
+        echo "Open the link below and sign in with your group's Tailscale account:"
+        tailscale up --accept-routes --hostname nettrack-server
+    else
+        echo "Skipped. Later: DEPLOY.md, step 6."
+    fi
+fi
+
+domain=$(grep '^DOMAIN=' .env | cut -d= -f2)
+title "Done. NetTrack: https://$domain"
+cat <<EOF
+- The first visit can take a minute while Caddy gets the https certificate.
+- Sign in as admin with the password you chose.
+- Sign out of this server and in again, so docker works without sudo.
+- See what NetTrack is doing:  cd $NETTRACK_DIR/deploy && docker compose logs -f
+- Get the newest code later:   bash $NETTRACK_DIR/deploy/update.sh
+EOF

@@ -25,9 +25,11 @@ function code_version(): string
 
 $version = code_version();
 do {
-    $checked = run_status_checks();
+    $checked = run_monitor_round(); // null = paused: the network check address didn't answer
     $emailed = send_alert_emails(); // only to people who turned Email alerts on
-    echo date('Y-m-d H:i:s') . "  Checked $checked device(s)." . ($emailed ? " Sent $emailed alert email(s)." : '') . PHP_EOL;
+    echo date('Y-m-d H:i:s') . '  '
+        . ($checked === null ? "Checks paused: can't reach " . config('monitor')['network_check'] . '.' : "Checked $checked device(s).")
+        . ($emailed ? " Sent $emailed alert email(s)." : '') . PHP_EOL;
 
     if ($watch) {
         sleep(max(10, (int) config('monitor')['interval_seconds']));

@@ -10,6 +10,7 @@
 import { html, render } from '../utils/html.js';
 import { icon } from './icons.js';
 import { showToast } from './toast.js';
+import { showChecksNotice } from './checks-notice.js';
 import { useAlerts } from '../hooks/alerts.js';
 import { api } from '../services/api.js';
 import { routes, link } from '../routes/index.js';
@@ -60,6 +61,7 @@ export function renderAlerts() {
     function update(data) {
         alerts = data.alerts;
         showCount(data.unread);
+        showChecksNotice(data.checks); // the same answer says whether the checks are paused
         render(list, alerts.length
             ? alerts.map((alert, i) => alertItem(alert, i < data.unread))
             : html`<li class="empty-small">No alerts yet. When an automatic device goes offline, it shows up here.</li>`);
