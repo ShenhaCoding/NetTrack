@@ -17,7 +17,7 @@ if (request_method() === 'GET') {
     json_response([
         'alerts' => latest_alerts(),
         'unread' => unread_alert_count($user['id']),
-        'checks' => checks_status(), // {paused: false} or {paused: true, reason, since, message}
+        'checks' => checks_status(), // {paused: false} or {paused: true, reason, networks, title, since, message}
     ]);
 }
 

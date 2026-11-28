@@ -144,7 +144,7 @@ It asks you a few things:
 |---|---|
 | Website address | just Enter (`nettrack.duckdns.org`) |
 | DuckDNS token | the **whole** token from step 2: **triple-click** it on duckdns.org (a double-click only takes the part before the first dash), copy, then paste with **right-click** or **Ctrl+Shift+V**. Nothing shows while you paste; it then says *Token received (ends with …)*. |
-| Router address | your router, e.g. `192.168.100.1` (for **Checks paused**). Don't leave it empty. |
+| Router address | your router, e.g. `192.168.100.1` (for **Checks paused**). Don't leave it empty. More networks: their routers too, separated by commas (`192.168.100.1,192.168.1.1`). |
 | Admin password (twice) | a new, strong password for the `admin` account (typing is safer than pasting) |
 | Install Tailscale? | Enter (yes), then open the link it shows and sign in with your group's Tailscale account |
 
@@ -185,6 +185,22 @@ Good to know:
   you're signed out or the screen is locked. It can't while the laptop is off or asleep.
 - Another computer on the same network can share it too (same steps), so the checks keep running when one is off.
 
+### More networks (a teammate's house, the school lab)
+
+Each network needs **one computer inside it** doing step 6 with **its own** network (for example `192.168.1.0/24`);
+invite its owner first at **login.tailscale.com/admin/users → Invite users**. Every network must use different
+numbers. Then add **its router** to `NETWORK_CHECK` on the server, separated by commas, so only that network
+pauses when its computer is off:
+
+```bash
+cd ~/NetTrack/deploy
+nano .env        # NETWORK_CHECK=192.168.100.1,192.168.1.1   (Ctrl+O, Enter, Ctrl+X to save)
+docker compose up -d
+```
+
+The notice then says which network is paused, for example **Checks paused for 192.168.1.x**, and all other
+networks keep being checked.
+
 ## Step 7: Fill it in
 
 - **Settings → Users**: add an account for each teammate (Administrator or Viewer).
@@ -196,7 +212,7 @@ Good to know:
 | When... | NetTrack... |
 |---|---|
 | your laptop is off, or Docker on it is stopped | stays online: sign-in, devices, history, Reports, Activity all work |
-| the computer from step 6 is off | shows **Checks paused** and keeps the last statuses; checks start again by themselves |
+| the computer from step 6 is off | shows **Checks paused for** its network (e.g. 192.168.100.x) and keeps those statuses; other networks are still checked; it starts again by itself |
 | the server restarts | starts everything again by itself |
 | the server's IP address changes | the `duckdns` container updates nettrack.duckdns.org within 5 minutes |
 
@@ -256,8 +272,8 @@ instead of Caddy and DuckDNS. The server then needs no open web ports at all.
 - **Checks paused doesn't go away:** is the computer from step 6 on and signed in to Tailscale? Is its route
   approved (step 6.3)? Does `ping -c 2 192.168.100.1` work on the server? Is `NETWORK_CHECK` in `deploy/.env`
   your router's address?
-- **Every device turns Offline instead of "Checks paused":** `NETWORK_CHECK` in `deploy/.env` is empty. Put your
-  router's address there, then `docker compose up -d`.
+- **A network's devices turn Offline instead of "Checks paused":** its router isn't in `NETWORK_CHECK` in
+  `deploy/.env`. Add it (separated by commas), then `docker compose up -d`.
 - **"permission denied" with docker:** sign out of the server and in again (the setup gave you access), or put
   `sudo` in front.
 - **Forgot the admin password:** `docker compose exec app php backend/scripts/set-password.php admin`.

@@ -6,103 +6,164 @@
 // accepts a connection (config 'monitor' => 'ports').
 
 // Ping a device right after it's saved, so its status is correct at once.
-// Returns the new status, or null if it isn't automatic or the checks are paused.
+// Returns the new status, or null if it isn't automatic or its network's checks are paused.
 function check_device_now(int $id): ?string
 {
-    if (checks_paused_for_network()) {
-        return null; // it would look Offline; the monitor checks it when the network is back
-    }
     $stmt = db()->prepare("SELECT id, name, ip_address, status, last_checked_at FROM devices
                            WHERE id = ? AND auto_check = 1 AND status <> 'maintenance'");
     $stmt->execute([$id]);
     $device = $stmt->fetch();
-    if (!$device) {
-        return null;
+    if (!$device || network_paused($device['ip_address'])) {
+        return null; // paused: it would look Offline; the monitor checks it when its network is back
     }
     check_devices([$device]);
     return find_device($id)['status'];
 }
 
 // ---- Checks paused ----
-// On a server outside your network (DEPLOY.md), NetTrack reaches your devices through a computer
-// in your network. When that computer is off, every device would look Offline. So each round first
-// tries one address that is always on, usually your router (config 'monitor' => 'network_check').
-// No answer = NetTrack can't reach your network: the checks pause and devices keep their status.
-// Every page shows a "Checks paused" notice then, and also when the monitor itself stopped.
+// On a server outside your networks (DEPLOY.md), NetTrack reaches each network through a computer
+// in it (Tailscale). When that computer is off, every device there would look Offline. So each round
+// first tries the router of each network (config 'monitor' => 'network_check', for example
+// "192.168.100.1, 192.168.1.1"). A router that doesn't answer pauses only its own network: the
+// addresses with the same first three numbers (192.168.1.x). Those devices keep their status; all
+// others are checked as usual. Every page shows a "Checks paused for 192.168.1.x" notice then,
+// and a "Checks paused" notice when the monitor itself stopped.
 
 // One round of the monitor (backend/scripts/check-status.php runs one every minute):
-// the network check, then the devices that are due.
-// Returns how many devices were checked, or null while the checks are paused.
-function run_monitor_round(): ?int
+// the routers first, then the devices that are due.
+// Returns ['checked' => how many devices, 'paused' => ['192.168.1.x' => '192.168.1.1', ...]].
+function run_monitor_round(): array
 {
-    $reachable = network_reachable();
-    $wasPaused = checks_paused_for_network();
-
-    if (!$reachable && !$wasPaused) {
-        db()->exec('UPDATE monitor_state SET paused_since = NOW() WHERE id = 1');
-        $address = config('monitor')['network_check'];
-        log_activity(null, 'updated', "Checks paused: NetTrack can't reach your network ($address didn't answer)");
-    } elseif ($reachable && $wasPaused) {
-        db()->exec('UPDATE monitor_state SET paused_since = NULL WHERE id = 1');
-        log_activity(null, 'updated', 'Checks started again: NetTrack can reach your network');
-    }
+    $paused = update_paused_networks();
     db()->exec('UPDATE monitor_state SET last_round_at = NOW() WHERE id = 1');
-
-    return $reachable ? run_status_checks() : null;
+    return ['checked' => run_status_checks(), 'paused' => $paused];
 }
 
-// True when the network check address answers a ping or one of its usual ports (or none is set).
-function network_reachable(): bool
+// Try each network's router and save which networks are paused (table paused_networks).
+// Activity says when a network's checks pause and when they start again.
+// Returns the paused networks: ['192.168.1.x' => the router that didn't answer, ...].
+function update_paused_networks(): array
 {
-    $address = (string) config('monitor')['network_check'];
-    if ($address === '') {
-        return true;
+    $routers = network_check_routers();
+    $before = paused_networks();
+
+    // A network taken out of the settings isn't paused any more
+    foreach (array_diff_key($before, $routers) as $network => $pause) {
+        db()->prepare('DELETE FROM paused_networks WHERE network = ?')->execute([$network]);
     }
-    return ping_many(['check' => $address])['check'] !== null
-        || open_port_many(['check' => $address])['check'] !== null;
+
+    // No answer to ping? A usual port is enough (some routers block ping)
+    $quiet = array_diff_key($routers, answered(ping_many($routers)));
+    $quiet = array_diff_key($quiet, answered(open_port_many($quiet)));
+
+    $paused = [];
+    foreach ($routers as $network => $address) {
+        $label = network_label($network);
+        if (isset($quiet[$network])) {
+            $paused[$label] = $address;
+            if (!isset($before[$network])) {
+                db()->prepare('INSERT INTO paused_networks (network, address, paused_since) VALUES (?, ?, NOW())')
+                    ->execute([$network, $address]);
+                log_activity(null, 'updated', "Checks paused for $label: NetTrack can't reach it ($address didn't answer)");
+            }
+        } elseif (isset($before[$network])) {
+            db()->prepare('DELETE FROM paused_networks WHERE network = ?')->execute([$network]);
+            log_activity(null, 'updated', "Checks started again for $label: NetTrack can reach it");
+        }
+    }
+    return $paused;
 }
 
-// ['last_round_at' => ..., 'paused_since' => ...]; null = no round yet / not paused.
+// The routers to try, one per network: ['192.168.100' => '192.168.100.1', ...].
+// config 'network_check' lists them separated by commas or spaces; what isn't an IPv4 address is skipped.
+function network_check_routers(): array
+{
+    $routers = [];
+    foreach (preg_split('/[\s,;]+/', (string) config('monitor')['network_check'], -1, PREG_SPLIT_NO_EMPTY) as $address) {
+        $network = network_of($address);
+        if ($network !== null && !isset($routers[$network])) {
+            $routers[$network] = $address;
+        }
+    }
+    return $routers;
+}
+
+// The network of an IPv4 address, its first three numbers ('192.168.1.90' -> '192.168.1'), or null.
+function network_of(string $ip): ?string
+{
+    if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+        return null;
+    }
+    return substr($ip, 0, strrpos($ip, '.'));
+}
+
+// How the pages and Activity write a network: '192.168.1' -> '192.168.1.x'
+function network_label(string $network): string
+{
+    return $network . '.x';
+}
+
+// The paused networks, oldest pause first: ['192.168.1' => ['address' => '192.168.1.1', 'since' => ...], ...]
+function paused_networks(): array
+{
+    $paused = [];
+    foreach (db()->query('SELECT network, address, paused_since FROM paused_networks ORDER BY paused_since, network') as $row) {
+        $paused[$row['network']] = ['address' => $row['address'], 'since' => $row['paused_since']];
+    }
+    return $paused;
+}
+
+// True when the checks of $ip's network are paused (its router doesn't answer).
+function network_paused(string $ip): bool
+{
+    $network = network_of($ip);
+    return $network !== null && isset(paused_networks()[$network]);
+}
+
+// ['last_round_at' => when the monitor last ran, or null before its first round]
 function monitor_state(): array
 {
-    return db()->query('SELECT last_round_at, paused_since FROM monitor_state WHERE id = 1')->fetch()
-        ?: ['last_round_at' => null, 'paused_since' => null];
+    return db()->query('SELECT last_round_at FROM monitor_state WHERE id = 1')->fetch() ?: ['last_round_at' => null];
 }
 
-function checks_paused_for_network(): bool
-{
-    return monitor_state()['paused_since'] !== null;
-}
-
-// For the notice on every page (backend/api/alerts.php):
-// ['paused' => false], or ['paused' => true, 'reason' => 'network' or 'stopped', 'since', 'message'].
+// For the notice on every page (backend/api/alerts.php): ['paused' => false], or
+// ['paused' => true, 'reason' => 'stopped' or 'network', 'networks' => ['192.168.1.x', ...], 'title', 'since', 'message'].
 function checks_status(): array
 {
-    $state = monitor_state();
-    if ($state['paused_since'] !== null) {
-        return [
-            'paused'  => true,
-            'reason'  => 'network',
-            'since'   => when_label(strtotime($state['paused_since'])),
-            'message' => "NetTrack can't reach your network, so devices keep their last status. "
-                . 'The checks start again by themselves when it can.',
-        ];
-    }
-    // The monitor runs a round every minute; none for a few minutes = it stopped
+    // The monitor runs a round every minute; none for a few minutes = it stopped, and nothing is checked
     $late = max(180, 3 * (int) config('monitor')['interval_seconds']);
-    if ($state['last_round_at'] !== null && strtotime($state['last_round_at']) < time() - $late) {
+    $lastRound = monitor_state()['last_round_at'];
+    if ($lastRound !== null && strtotime($lastRound) < time() - $late) {
         return [
-            'paused'  => true,
-            'reason'  => 'stopped',
-            'since'   => when_label(strtotime($state['last_round_at'])),
-            'message' => "The automatic checks aren't running, so device statuses aren't updated. "
+            'paused'   => true,
+            'reason'   => 'stopped',
+            'networks' => [],
+            'title'    => 'Checks paused',
+            'since'    => when_label(strtotime($lastRound)),
+            'message'  => "The automatic checks aren't running, so device statuses aren't updated. "
                 . 'They start again when the monitor runs.',
         ];
     }
-    return ['paused' => false];
+
+    $paused = paused_networks();
+    if (!$paused) {
+        return ['paused' => false];
+    }
+    $labels = array_map('network_label', array_keys($paused));
+    $one = count($labels) === 1;
+    return [
+        'paused'   => true,
+        'reason'   => 'network',
+        'networks' => $labels,
+        'title'    => 'Checks paused for ' . ($one ? $labels[0] : implode(', ', array_slice($labels, 0, -1)) . ' and ' . end($labels)),
+        'since'    => when_label(strtotime(reset($paused)['since'])), // the oldest pause
+        'message'  => $one
+            ? "NetTrack can't reach this network, so its devices keep their last status until it can. All other devices are checked as usual."
+            : "NetTrack can't reach these networks, so their devices keep their last status until it can. All other devices are checked as usual.",
+    ];
 }
 
-// Ping every automatic device not checked in the last minute.
+// Ping every automatic device not checked in the last minute, except in paused networks.
 // Returns how many were checked.
 function run_status_checks(): int
 {
@@ -111,6 +172,12 @@ function run_status_checks(): int
                             WHERE auto_check = 1 AND status <> 'maintenance'
                               AND (last_checked_at IS NULL OR last_checked_at <= NOW() - INTERVAL $due SECOND)")
         ->fetchAll();
+
+    // Devices in a paused network keep their status
+    $paused = paused_networks();
+    if ($paused) {
+        $devices = array_values(array_filter($devices, fn($device) => !isset($paused[network_of($device['ip_address']) ?? ''])));
+    }
 
     if ($devices) {
         check_devices($devices);

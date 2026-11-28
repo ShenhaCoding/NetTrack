@@ -10,6 +10,7 @@
 CREATE DATABASE IF NOT EXISTS nettrack CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE nettrack;
 
+DROP TABLE IF EXISTS paused_networks;
 DROP TABLE IF EXISTS monitor_state;
 DROP TABLE IF EXISTS login_attempts;
 DROP TABLE IF EXISTS status_changes;
@@ -99,11 +100,17 @@ CREATE TABLE status_snapshots (
 -- What the monitor saves about itself, for the "Checks paused" notice (backend/src/monitor.php)
 CREATE TABLE monitor_state (
     id            TINYINT UNSIGNED PRIMARY KEY,  -- always 1: there is one row
-    last_round_at DATETIME NULL,                 -- the monitor's last round (one every minute)
-    paused_since  DATETIME NULL                  -- since when it can't reach your network (NULL = it can)
+    last_round_at DATETIME NULL                  -- the monitor's last round (one every minute)
 ) ENGINE=InnoDB;
 
 INSERT INTO monitor_state (id) VALUES (1);
+
+-- Networks whose router doesn't answer: their checks are paused ("Checks paused for 192.168.1.x")
+CREATE TABLE paused_networks (
+    network      VARCHAR(15) PRIMARY KEY,  -- the first three numbers, e.g. 192.168.1
+    address      VARCHAR(45) NOT NULL,     -- the router that didn't answer, e.g. 192.168.1.1
+    paused_since DATETIME    NOT NULL
+) ENGINE=InnoDB;
 
 -- Default administrator (password in README.md; change it in Settings -> Accounts).
 INSERT INTO users (username, email, role, password_hash) VALUES

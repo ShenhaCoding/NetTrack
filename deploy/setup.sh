@@ -115,9 +115,12 @@ Put the old deploy/.env back, or delete the database with:  cd deploy && docker 
     echo
     echo "With your router's address, NetTrack notices when it can't reach your network"
     echo "(\"Checks paused\") instead of marking every device Offline."
+    echo "More networks? Their routers too, separated by commas: 192.168.100.1,192.168.1.1"
     read -rp "Router address, e.g. 192.168.100.1 (empty = skip): " network_check
-    if [[ -n $network_check && ! $network_check =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
-        fail "\"$network_check\" isn't an IP address like 192.168.100.1."
+    network_check=${network_check// /} # "a, b" -> "a,b"
+    ip='[0-9]{1,3}(\.[0-9]{1,3}){3}'
+    if [[ -n $network_check && ! $network_check =~ ^$ip(,$ip)*$ ]]; then
+        fail "\"$network_check\" isn't an IP address like 192.168.100.1 (or several, separated by commas)."
     fi
 
     (

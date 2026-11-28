@@ -199,15 +199,18 @@ Good to know:
 
 ### Checks paused
 
-When NetTrack can't check devices right now, every page shows a yellow **Checks paused** notice under the header,
-and devices keep their last status instead of all turning Offline (so no flood of "went offline" alerts):
+When NetTrack can't check some devices right now, every page shows a yellow notice under the header, and those
+devices keep their last status instead of turning Offline (so no flood of "went offline" alerts):
 
-- **It can't reach your network.** On a server (see [DEPLOY.md](DEPLOY.md)) NetTrack reaches your devices through a
-  computer in your network. Each minute it first tries one address that's always on, usually your router:
-  `'network_check'` in `backend/config/config.php` (`NETWORK_CHECK` in `deploy/.env` on the server). No answer =
-  the checks pause. They start again by themselves when it answers. Activity shows when they paused and started
-  again. On your laptop `network_check` is empty, so this never happens there.
-- **The checks stopped**: the monitor hasn't run for 3 minutes (for example the `monitor` container is stopped).
+- **"Checks paused for 192.168.1.x": it can't reach a network.** On a server (see [DEPLOY.md](DEPLOY.md)) NetTrack
+  reaches each network through a computer in it. Each minute it first tries the **router of each network**:
+  `'network_check'` in `backend/config/config.php`, `NETWORK_CHECK` in `deploy/.env` on the server, separated by
+  commas (`192.168.100.1,192.168.1.1`). A router that doesn't answer pauses **only its own network**: the devices
+  whose address starts with the same three numbers. All other networks are checked as usual. A network starts
+  again by itself when its router answers, and Activity shows when each one paused and started again. A network
+  with no router in the list is always checked. On your laptop `network_check` is empty, so this never happens there.
+- **"Checks paused": the checks stopped.** The monitor hasn't run for 3 minutes (for example the `monitor` container
+  is stopped), so no device is checked.
 
 ## Status history and uptime
 
@@ -365,7 +368,8 @@ Edit and Delete buttons, and the server refuses those changes from them anyway (
 | `status_changes` | Every status change of every device, for the history and uptime in the **View** popup |
 | `status_snapshots` | Device counts for each day, for the **Device status over time** chart |
 | `login_attempts` | Wrong passwords of the last day, for locking the login |
-| `monitor_state` | One row: when the monitor last ran, and since when it can't reach your network (**Checks paused**) |
+| `monitor_state` | One row: when the monitor last ran (**Checks paused** when it stopped) |
+| `paused_networks` | The networks whose router doesn't answer, and since when (**Checks paused for 192.168.1.x**) |
 
 ### Updating the database
 
@@ -400,7 +404,7 @@ Nothing changes for your laptop: keep using `docker compose up -d` in the main f
 docker compose run --rm tests
 ```
 
-This runs every test (60 now) in about 20 seconds and ends with **All 60 tests passed**, or lists the ones that
+This runs every test (63 now) in about 25 seconds and ends with **All 63 tests passed**, or lists the ones that
 failed and why. Run it before you push, and always before merging `test` into `main`. The first run takes a
 minute longer, because Docker builds the tests container.
 
@@ -421,7 +425,7 @@ has the green check.
 | `tests/devices-test.php` | Add, edit, delete, 422 for wrong data, the same IP twice, search, filters, sorting, pages, the ping after saving, CSV export and import |
 | `tests/reports-test.php` | Dashboard counts, alerts and the bell, Activity, Reports and its CSV, least reliable devices |
 | `tests/users-test.php` | What a Viewer can't do, the account form, the last Administrator, deleting yourself, changing your password, the Email alerts switch |
-| `tests/checks-test.php` | Checks paused (can't reach the network, the monitor stopped) and starting again, `set-password.php`, the https-only cookie, no emails without `MAIL_HOST` |
+| `tests/checks-test.php` | Checks paused per network (only the unreachable one pauses, starting again, two networks, a device saved there), the monitor stopped, `set-password.php`, the https-only cookie, no emails without `MAIL_HOST` |
 | `tests/units-test.php` | Small functions called directly: durations, uptime %, Scan network ranges, CSV helpers, alert emails, migrations safe to run twice |
 
 To add a test, put it in one of those files (or a new `tests/something-test.php`):

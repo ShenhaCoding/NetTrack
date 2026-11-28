@@ -29,10 +29,12 @@ return [
         // If ping gets no answer (Windows PCs, printers), these ports are tried: web (80, 443),
         // SSH (22), Windows (135, 445, Remote Desktop 3389), printers (9100), iPhones (62078).
         'ports'            => [80, 443, 22, 135, 445, 3389, 9100, 62078],
-        // An address in your network that is always on, usually your router (e.g. 192.168.100.1).
-        // If it doesn't answer, NetTrack can't reach your network: the checks pause and devices
-        // keep their status instead of all turning Offline. Empty = don't check.
-        // Set it on a server outside your network (NETWORK_CHECK in deploy/.env, see DEPLOY.md).
+        // The router of each network NetTrack checks (always on), separated by commas,
+        // e.g. '192.168.100.1, 192.168.1.1'. If a router doesn't answer, NetTrack can't reach its
+        // network (the addresses with the same first three numbers): the checks pause there and
+        // its devices keep their status instead of turning Offline. Other networks are checked
+        // as usual. Empty = don't check. Set it on a server outside your networks
+        // (NETWORK_CHECK in deploy/.env, see DEPLOY.md).
         'network_check'    => getenv('NETWORK_CHECK') ?: '',
     ],
 
