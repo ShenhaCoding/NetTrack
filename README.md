@@ -100,11 +100,12 @@ Every page loads its script as an ES module (`<script type="module">`). The scri
 | `GET devices.php?id=5` | one device, with its status history and uptime |
 | `POST devices.php`, `PUT devices.php?id=5`, `DELETE devices.php?id=5` | add, update, delete |
 | `DELETE devices.php?ids=1,2,3` | Delete selected: several devices at once (administrators only, up to 100) |
-| `GET devices.php?export=csv&q=&status=&type=&sort=&dir=` | Export CSV: a file with every matching device |
+| `GET devices.php?export=xlsx&q=&status=&type=&sort=&dir=` | Export Excel: an .xlsx file with every matching device |
+| `GET devices.php?export=csv` (same filters) | the same as a CSV file, the format Import CSV reads |
 | `POST devices.php?action=import {csv}` | Import CSV (administrators only): 422 lists the rows to fix |
 | `GET status.php?ids=1,2` | counts, recent activity and the status of devices 1 and 2 |
 | `GET reports.php?days=7` | counts per day for 7, 30 or 90 days, the counts by type, and the least reliable devices |
-| `GET reports.php?days=30&export=csv` | Download CSV: the counts per day as a file |
+| `GET reports.php?days=30&export=xlsx` | Download Excel: the counts per day as an .xlsx file |
 | `GET activity.php?q=&action=&by=&page=` | one page of the Activity list (`by` = `people` or `system`) |
 | `GET scan.php`, `POST scan.php {network}` | a suggested network, and the devices that answer on it (administrators only) |
 | `POST account.php?action=profile` / `?action=password` | Settings → Accounts |
@@ -234,15 +235,18 @@ devices that went offline in the last 7 days: how many times, for how long in to
 
 The sort and rows choice are kept in the address bar with the search, so a link shows the same list.
 
-## Export and import (CSV)
+## Export (Excel) and import (CSV)
 
-A CSV file opens in Excel and Google Sheets.
-
-- **Export CSV** (everyone) downloads every device that matches the search and filters, in the list's order: all
-  the details plus the 7-day uptime, last check and response time.
+- **Export Excel** (everyone) downloads every device that matches the search and filters, in the list's order, as an
+  `.xlsx` file: all the details plus the 7-day uptime, last check and response time. It opens readable in Excel and
+  Google Sheets, with no columns to widen by hand: each column is as wide as its longest text (at most 60
+  characters, for long notes), the bold header row stays at the top while you scroll and has filter buttons, and
+  dates, percentages and response times are real dates and numbers. The file is made in `backend/src/xlsx.php`
+  (no library needed: an `.xlsx` file is a zip of a few XML files).
 - **Import CSV** (administrators) adds many devices at once. Columns: `name`, `type`, `ip_address`, `location`
   (needed) and `mac_address`, `manufacturer`, `notes`, `status` (`auto`, `online`, `offline` or `maintenance`;
-  empty = `auto`). Up to 1000 devices. **Download a template** in the popup, or import a file from Export CSV.
+  empty = `auto`). Up to 1000 devices. **Download a template** in the popup. **Every device as CSV** (also in the
+  popup) downloads all your devices in this format, e.g. to copy them from your own NetTrack into the online one.
 - Every row is checked like the Add Device form. If any row has a mistake, **nothing** is imported, and the popup
   lists the rows to fix ("Row 4: Another device already uses this IP address."). Automatic devices get their first
   ping from the monitor within a minute.
@@ -274,7 +278,8 @@ still has to be typed in: Docker can't see it.
 - **Devices by type:** one bar per type you have, most first, with the count and its share ("3 75%"). A bar's
   length is its share of all devices, so a full bar would mean every device is that type. Types with no devices
   are listed under the bars ("None yet: ..."). Click a type to see those devices on the Devices page.
-- **Download CSV** saves the numbers per day (date, total, online, offline, maintenance).
+- **Download Excel** saves the numbers per day (date, total, online, offline, maintenance) as an `.xlsx` file,
+  readable without widening columns, like Export Excel.
 - **Print / Save as PDF** opens the print window; choose **Save as PDF** there to get a PDF file.
 - **Least reliable devices** follows the chosen range too.
 
@@ -407,7 +412,7 @@ Nothing changes for your laptop: keep using `docker compose up -d` in the main f
 docker compose run --rm tests
 ```
 
-This runs every test (63 now) in about 25 seconds and ends with **All 63 tests passed**, or lists the ones that
+This runs every test (65 now) in about 25 seconds and ends with **All 65 tests passed**, or lists the ones that
 failed and why. Run it before you push, and always before merging `test` into `main`. The first run takes a
 minute longer, because Docker builds the tests container.
 
@@ -425,11 +430,11 @@ has the green check.
 | File | What it tests |
 |---|---|
 | `tests/auth-test.php` | Sign in and out, wrong passwords and the lock, 401 when nobody is signed in, JSON only (CSRF) |
-| `tests/devices-test.php` | Add, edit, delete, 422 for wrong data, the same IP twice, search, filters, sorting, pages, the ping after saving, CSV export and import |
-| `tests/reports-test.php` | Dashboard counts, alerts and the bell, Activity, Reports and its CSV, least reliable devices |
+| `tests/devices-test.php` | Add, edit, delete, 422 for wrong data, the same IP twice, search, filters, sorting, pages, the ping after saving, Excel and CSV export, import |
+| `tests/reports-test.php` | Dashboard counts, alerts and the bell, Activity, Reports and its Excel file, least reliable devices |
 | `tests/users-test.php` | What a Viewer can't do, the account form, the last Administrator, deleting yourself, changing your password, the Email alerts switch |
 | `tests/checks-test.php` | Checks paused per network (only the unreachable one pauses, starting again, two networks, a device saved there), the monitor stopped, `set-password.php`, the https-only cookie, no emails without `MAIL_HOST` |
-| `tests/units-test.php` | Small functions called directly: durations, uptime %, Scan network ranges, CSV helpers, alert emails, migrations safe to run twice |
+| `tests/units-test.php` | Small functions called directly: durations, uptime %, Scan network ranges, CSV and Excel helpers, alert emails, migrations safe to run twice |
 
 To add a test, put it in one of those files (or a new `tests/something-test.php`):
 

@@ -36,8 +36,8 @@
                     <p>Routers, switches, access points, servers, PCs and printers.</p>
                 </div>
                 <div class="card-actions">
-                    <!-- Export CSV downloads the list as it is filtered and sorted (src/pages/devices.js sets the link) -->
-                    <a class="btn btn-secondary" href="#" data-export download><span data-icon="download"></span>Export CSV</a>
+                    <!-- Export Excel downloads the list as it is filtered and sorted (src/pages/devices.js sets the link) -->
+                    <a class="btn btn-secondary" href="#" data-export download><span data-icon="download"></span>Export Excel</a>
                     <button class="btn btn-secondary" type="button" data-open-modal="import-modal" data-admin-only><span data-icon="upload"></span>Import CSV</button>
                     <button class="btn btn-secondary" type="button" data-open-modal="scan-modal" data-start-scan data-admin-only><span data-icon="radar"></span>Scan network</button>
                     <a class="btn btn-primary" href="device-form.html" data-admin-only><span data-icon="plus"></span>Add device</a>
@@ -166,7 +166,7 @@
                 </p>
             </div>
         </div>
-        <p class="import-links"><a href="#" data-import-template>Download a template</a> · <span class="muted">a file from Export CSV works too</span></p>
+        <p class="import-links"><a href="#" data-import-template>Download a template</a> · <a href="#" data-export-csv download>Every device as CSV</a> <span class="muted">(to copy them into another NetTrack)</span></p>
         <div data-import-result></div>
         <div class="modal-actions">
             <button class="btn btn-secondary" type="button" data-close-modal>Cancel</button>

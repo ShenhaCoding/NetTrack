@@ -75,13 +75,16 @@ test('Reports gives one row per day for 7, 30 or 90 days', function () {
     same($routers, $types['Router'], 'routers in "Devices by type"');
 });
 
-test('Reports Download CSV gives the counts per day', function () {
-    $response = admin()->get('reports.php?days=30&export=csv');
+test('Reports Download Excel gives the counts per day', function () {
+    $response = admin()->get('reports.php?days=30&export=xlsx');
     expect_status(200, $response);
-    contains('text/csv', $response->headers['content-type'] ?? '');
-    $lines = explode("\n", trim($response->body));
-    same("\xEF\xBB\xBFdate,total,online,offline,maintenance", $lines[0]);
-    same(31, count($lines), 'the header and 30 days');
+    contains('spreadsheetml.sheet', $response->headers['content-type'] ?? '');
+    $files = unzip($response->body);
+    contains('name="Last 30 days"', $files['xl/workbook.xml'], 'the sheet name');
+    $sheet = $files['xl/worksheets/sheet1.xml'];
+    contains('<t xml:space="preserve">Total devices</t>', $sheet, 'the header row');
+    same(31, substr_count($sheet, '<row '), 'the header and 30 days');
+    same(30, substr_count($sheet, ' s="2"><v>'), 'each day is a real date');
 });
 
 test('Least reliable devices: a device that went offline is listed with its outages', function () {

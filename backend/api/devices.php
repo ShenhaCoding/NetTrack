@@ -3,7 +3,8 @@
 //
 //   GET    devices.php?q=&status=&type=&page=&sort=&dir=&per_page=
 //                                              -> {devices (with uptime), total, page, pages, from, to, counts}
-//   GET    devices.php?export=csv&q=&status=&type=&sort=&dir=  -> a CSV file of all matching devices
+//   GET    devices.php?export=xlsx&q=&status=&type=&sort=&dir= -> an Excel file of all matching devices
+//   GET    devices.php?export=csv&q=&status=&type=&sort=&dir=  -> the same as a CSV file (for Import CSV)
 //   GET    devices.php?id=5                    -> {device, history}
 //   POST   devices.php            {name, ...}  -> {device, pinged, message}   (adds a device)
 //   PUT    devices.php?id=5       {name, ...}  -> {device, pinged, message}   (updates it)
@@ -126,8 +127,12 @@ switch (request_method()) {
             'sort'   => $_GET['sort'] ?? 'name',
             'dir'    => $_GET['dir'] ?? 'asc',
         ];
-        if (($_GET['export'] ?? '') === 'csv') {
-            send_devices_csv(all_devices($filters));
+        $export = $_GET['export'] ?? '';
+        if ($export === 'xlsx') {
+            send_devices_xlsx(all_devices($filters)); // Export Excel
+        }
+        if ($export === 'csv') {
+            send_devices_csv(all_devices($filters)); // for Import CSV in another NetTrack
         }
 
         $perPage = (int) ($_GET['per_page'] ?? 0);

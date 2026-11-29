@@ -136,6 +136,30 @@ test('Export CSV gives a file with the devices', function () {
     contains("\"'=Formula Router\",Router", $lines[1], "a ' in front of a formula (CSV injection)");
 });
 
+test('Export Excel gives an .xlsx file with readable columns', function () {
+    $longName = 'Excel test ' . str_repeat('quite a long device name ', 2);
+    add_device(['name' => '=Formula Switch', 'location' => 'Excel test']);
+    add_device(['name' => trim($longName), 'location' => 'Excel test', 'notes' => 'Ask A & B <first>']);
+    $response = admin()->get('devices.php?export=xlsx&q=Excel+test');
+    expect_status(200, $response);
+    contains('spreadsheetml.sheet', $response->headers['content-type'] ?? '');
+    contains('.xlsx', $response->headers['content-disposition'] ?? '');
+
+    $files = unzip($response->body);
+    same(['[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml', 'xl/worksheets/sheet1.xml'], array_keys($files));
+    foreach ($files as $name => $xml) {
+        check(simplexml_load_string($xml) !== false, "$name is valid XML");
+    }
+    $sheet = $files['xl/worksheets/sheet1.xml'];
+    contains('<t xml:space="preserve">IP address</t>', $sheet, 'the header row');
+    contains('<t xml:space="preserve">=Formula Switch</t>', $sheet, 'a formula stays plain text');
+    contains('Ask A &amp; B &lt;first&gt;', $sheet, 'the notes');
+    contains('state="frozen"', $sheet, 'the header row stays at the top');
+    contains('<autoFilter ref="A1:M3"/>', $sheet, 'filter buttons, the header and 2 devices');
+    preg_match('/<col min="1" max="1" width="(\d+)"/', $sheet, $width);
+    check((int) $width[1] >= strlen(trim($longName)), 'the Name column is as wide as the longest name');
+});
+
 test('Import CSV adds every row', function () {
     $csv = "Name,Type,IP address,Location,Status\n"
         . "Import Switch,switch,10.97.0.1,Import room,online\n"

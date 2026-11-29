@@ -238,6 +238,25 @@ function unique_ip(): string
     return '10.99.' . intdiv($n, 250) . '.' . ($n % 250 + 1);
 }
 
+// The files inside a zip, like an .xlsx file: ['name' => contents]. Each file must unpack
+// to its saved size and checksum, as Excel checks it.
+function unzip(string $zip): array
+{
+    $files = [];
+    $at = 0;
+    while (substr($zip, $at, 4) === "PK\x03\x04") {
+        $h = unpack('vversion/vflags/vmethod/vtime/vdate/Vcrc/Vpacked/Vsize/vname/vextra', substr($zip, $at + 4, 26));
+        $name = substr($zip, $at + 30, $h['name']);
+        $data = substr($zip, $at + 30 + $h['name'] + $h['extra'], $h['packed']);
+        $data = $h['method'] === 8 ? gzinflate($data) : $data;
+        check($data !== false && strlen($data) === $h['size'] && crc32($data) === $h['crc'], "$name unpacks with the right size and checksum");
+        $files[$name] = $data;
+        $at += 30 + $h['name'] + $h['extra'] + $h['packed'];
+    }
+    check($files !== [], 'the file is a zip');
+    return $files;
+}
+
 // ---- Used by tests/run.php ----
 
 // Empty the test database and fill it from schema.sql, then run the migrations twice

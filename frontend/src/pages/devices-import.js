@@ -4,7 +4,7 @@
 import { html, render } from '../utils/html.js';
 import { showFieldErrors, clearFieldErrors, setBusy } from '../components/form.js';
 import { showToast } from '../components/toast.js';
-import { api } from '../services/api.js';
+import { api, apiUrl } from '../services/api.js';
 
 const MAX_BYTES = 2_000_000;
 
@@ -25,6 +25,8 @@ export function startDeviceImport(onImported) {
         event.currentTarget.href = `data:text/csv;charset=utf-8,${encodeURIComponent(TEMPLATE)}`;
         event.currentTarget.download = 'nettrack-devices-template.csv';
     });
+    // Every device in the file format Import CSV reads, e.g. to copy them into another NetTrack
+    modal.querySelector('[data-export-csv]').href = apiUrl('devices.php', { export: 'csv' });
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();

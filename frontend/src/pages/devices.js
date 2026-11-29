@@ -117,8 +117,8 @@ async function loadDevices() {
     }
     devices = new Map(data.devices.map((device) => [device.id, device]));
     selected.clear(); // a new list starts with nothing ticked
-    // Export CSV: every device that matches the search and filters, in this order
-    exportLink.href = apiUrl('devices.php', { export: 'csv', q: query.q, status: query.status, type: query.type, sort: query.sort, dir: query.dir });
+    // Export Excel: every device that matches the search and filters, in this order
+    exportLink.href = apiUrl('devices.php', { export: 'xlsx', q: query.q, status: query.status, type: query.type, sort: query.sort, dir: query.dir });
     cards.update(data.counts);
     showList(data);
     showSelection();

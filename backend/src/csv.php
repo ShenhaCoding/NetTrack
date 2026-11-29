@@ -1,6 +1,7 @@
 <?php
-// Devices as a CSV file (Excel and Google Sheets open it): Export CSV and Import CSV.
-// The first 8 columns are the same both ways, so an exported file can be imported again.
+// Devices as a CSV file: Import CSV, and the CSV download in the Import popup.
+// The first 8 columns are the same both ways, so an exported file can be imported again
+// (e.g. into another NetTrack). For reading, Export Excel is better: xlsx.php.
 
 const CSV_COLUMNS = ['name', 'type', 'ip_address', 'mac_address', 'location', 'manufacturer', 'notes', 'status'];
 const CSV_MAX_ROWS = 1000;
@@ -30,18 +31,6 @@ function send_devices_csv(array $devices): never
             $uptime === null ? '' : "$uptime%", last_checked_label($device), response_label($device),
         ];
         fputcsv($out, array_map('csv_safe', $row), ',', '"', '');
-    }
-    fclose($out);
-    exit;
-}
-
-// The Reports page's numbers per day (Download CSV). Empty = no history yet that day.
-function send_report_csv(array $days): never
-{
-    $out = csv_download('nettrack-report-' . count($days) . '-days-' . date('Y-m-d') . '.csv');
-    fputcsv($out, ['date', 'total', 'online', 'offline', 'maintenance'], ',', '"', '');
-    foreach ($days as $day) {
-        fputcsv($out, [$day['date'], $day['total'], $day['online'], $day['offline'], $day['maintenance']], ',', '"', '');
     }
     fclose($out);
     exit;

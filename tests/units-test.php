@@ -71,6 +71,18 @@ test('CSV import understands different headers, types and statuses', function ()
     same('offline', csv_status(' Offline '));
 });
 
+test('Excel files: column names, dates, sheet names and text', function () {
+    same(['A', 'Z', 'AA', 'AZ', 'BA'], array_map('xlsx_column_name', [0, 25, 26, 51, 52]));
+    same(25569.0, xlsx_date_number('1970-01-01 00:00:00'));
+    same(46355.5, xlsx_date_number('2026-11-29 12:00:00'), 'noon on Nov 29, 2026');
+    same('Last 30 days', xlsx_sheet_name('Last 30 days'));
+    same('a b', xlsx_sheet_name('a/b'), 'no / in a sheet name');
+    same('A &amp; B', xlsx_escape("A & B\x01"), '& escaped, control characters removed');
+    same(21, xlsx_shown_length('datetime', '2026-11-29 10:15:00'));
+    same(5, xlsx_shown_length('percent', 99.5), '99.5%');
+    same(8, xlsx_shown_length('text', "short\nlonger!!"), 'the longest line');
+});
+
 test("CSV cells that Excel would run as a formula get a ' in front", function () {
     same("'=1+1", csv_safe('=1+1'));
     same("'-5", csv_safe('-5'));

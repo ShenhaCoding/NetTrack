@@ -40,15 +40,15 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 - [x] 🟢 **Ping response time** (ms) for each device, shown in the list, the View popup, the save message and Scan network.
 - [x] 🟡 **Full activity log page.** Activity in the sidebar: every change with search, filters (what, who) and pages.
 - [x] 🟡 **Devices list extras:** sort by clicking a column header, choose 10/25/50/100 rows per page, and Delete selected.
-- [x] 🟡 **Import and export devices** as a CSV file: Export CSV (filtered list) and Import CSV (all or nothing, with a template).
-- [x] 🟡 **Reports extras:** 7/30/90-day range, Online/Offline/Maintenance lines with a legend, Download CSV and Print / Save as PDF.
+- [x] 🟡 **Import and export devices:** Export Excel (the filtered list as an .xlsx file that opens readable, with sized columns, a frozen bold header and filters), Import CSV (all or nothing, with a template) and "Every device as CSV" to copy devices into another NetTrack.
+- [x] 🟡 **Reports extras:** 7/30/90-day range, Online/Offline/Maintenance lines with a legend, Download Excel and Print / Save as PDF.
 
 ## 5. Clean-up
 
 - [x] 🟢 **Remove the XAMPP leftovers** from `README.md` and the code comments.
 - [x] 🟢 **Device types were written in three places.** They're now only in `frontend/src/validation/device-types.json`, which the backend reads too.
 - [x] 🟢 **Hide `README.md` and `TODO.md` from the browser.** The root `.htaccess` blocks every `.md` file.
-- [x] 🟡 **Automated tests**: 63 tests of the API and the helper functions, with their own database: `docker compose run --rm tests`. GitHub runs them after every push too (green check or red X on each commit).
+- [x] 🟡 **Automated tests**: 65 tests of the API and the helper functions, with their own database: `docker compose run --rm tests`. GitHub runs them after every push too (green check or red X on each commit).
 - [x] 🟡 **Ready for a real server** (`deploy` branch, see `DEPLOY.md`): https with Caddy at nettrack.duckdns.org, long random passwords in `deploy/.env`, only https open to the internet, the https-only sign-in cookie, no version numbers or frames, a nightly database backup, and **Checks paused per network** when the server can't reach a network (only that network pauses).
 - [ ] 🟢 **Put it online**: create the server (Oracle or Azure), DuckDNS and Tailscale, then follow `DEPLOY.md`.
 - [ ] 🟢 **Maybe later:** a custom 404 page.

@@ -23,7 +23,7 @@ let days = daysFromAddress();
 async function load() {
     const data = await api.get('reports.php', { days });
     range.value = String(data.days);
-    document.querySelector('[data-report-csv]').href = apiUrl('reports.php', { days: data.days, export: 'csv' });
+    document.querySelector('[data-report-excel]').href = apiUrl('reports.php', { days: data.days, export: 'xlsx' });
     document.querySelector('[data-range-text]').textContent =
         `Online, offline and maintenance devices per day, last ${data.days} days`;
     document.querySelector('[data-reliability-text]').textContent =
