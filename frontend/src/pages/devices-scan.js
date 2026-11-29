@@ -27,9 +27,18 @@ export function startNetworkScan() {
         const { network } = formValues(form);
         clearFieldErrors(form);
         setBusy(form, true);
-        render(results, html`<p class="muted">Checking every address on ${network}…</p>`);
+
+        // The scan takes about 30 seconds: count the seconds so it doesn't look stuck
+        const started = Date.now();
+        const showWaiting = () => render(results, html`
+            <p class="muted">Checking every address on ${network}… ${Math.floor((Date.now() - started) / 1000)} s</p>
+        `);
+        showWaiting();
+        const timer = setInterval(showWaiting, 1000);
+
         try {
-            render(results, scanResults(await api.post('scan.php', { network })));
+            const scan = await api.post('scan.php', { network }).finally(() => clearInterval(timer));
+            render(results, scanResults(scan));
         } catch (error) {
             render(results, Object.keys(error.errors ?? {}).length ? '' : html`<p class="muted">${error.message}</p>`);
             showFieldErrors(form, error.errors);

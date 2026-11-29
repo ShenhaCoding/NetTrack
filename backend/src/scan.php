@@ -46,12 +46,20 @@ function suggested_network(): string
     return '192.168.1.0/24';
 }
 
-// Check every address at once: ping first, then the usual ports for the ones that stay quiet.
+// How patient the scan is. Phones on Wi-Fi often sleep and miss the first ping, and a network
+// shared through Tailscale answers slower than your own Wi-Fi. So each address gets 4 pings
+// (one a second) and 2 seconds to answer, and the usual ports 2 seconds too, 64 addresses at a
+// time. A /24 (254 addresses) takes about 30 seconds: about 20 for ping, then 8 for the ports.
+const SCAN_PINGS = 4;
+const SCAN_WAIT_MS = 2000;
+const SCAN_BATCH = 64;
+
+// Check every address: ping first, then the usual ports for the ones that stay quiet.
 // Returns [['ip', 'by' => 'ping' or 'port', 'ms', 'device' => ['id', 'name'] or null], ...].
 function scan_network(array $hosts): array
 {
-    $replied = answered(ping_many($hosts, 1, 64));
-    $open = answered(open_port_many(array_diff_key($hosts, $replied), 64));
+    $replied = answered(ping_many($hosts, SCAN_PINGS, SCAN_BATCH, SCAN_WAIT_MS));
+    $open = answered(open_port_many(array_diff_key($hosts, $replied), SCAN_BATCH, SCAN_WAIT_MS));
 
     $found = [];
     foreach ($hosts as $key => $ip) {

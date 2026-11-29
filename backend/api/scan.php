@@ -4,7 +4,7 @@
 //   GET  scan.php                               -> {network}   (a suggested network)
 //   POST scan.php  {network: "192.168.1.0/24"}  -> {found: [{ip, by, device}], checked, seconds}
 //
-// A /24 network (254 addresses) takes about 10 seconds.
+// A /24 network (254 addresses) takes about 30 seconds (how patient it is: SCAN_* in src/scan.php).
 
 require __DIR__ . '/../src/bootstrap.php';
 require_admin();

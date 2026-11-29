@@ -226,10 +226,10 @@ function answered(array $ms): array
 }
 
 // Ping many IP addresses at once. Returns [key => response time in ms, or null = no answer].
-// The network scan uses 1 try and bigger batches, to be quick.
-function ping_many(array $ips, int $tries = 2, int $batchSize = 32): array
+// The network scan asks more patiently: more tries and a longer wait (SCAN_* in scan.php).
+function ping_many(array $ips, int $tries = 2, int $batchSize = 32, ?int $timeoutMs = null): array
 {
-    $timeoutMs = (int) config('monitor')['timeout_ms'];
+    $timeoutMs ??= (int) config('monitor')['timeout_ms'];
     $nowhere = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
     $replied = [];
 
@@ -272,10 +272,10 @@ function ping_command(string $ip, int $timeoutMs, int $tries = 2): array
 
 // Try the usual ports of many IP addresses at once.
 // Returns [key => ms until a port accepted the connection, or null = none did].
-function open_port_many(array $ips, int $batchSize = 32): array
+function open_port_many(array $ips, int $batchSize = 32, ?int $timeoutMs = null): array
 {
     $ports = config('monitor')['ports'];
-    $timeoutMs = (int) config('monitor')['timeout_ms'];
+    $timeoutMs ??= (int) config('monitor')['timeout_ms'];
     $open = array_fill_keys(array_keys($ips), null);
 
     foreach (array_chunk($ips, $batchSize, true) as $batch) {

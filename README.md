@@ -253,8 +253,11 @@ A CSV file opens in Excel and Google Sheets.
 On the **Devices** page, administrators can click **Scan network** to find what's on a network:
 
 1. NetTrack suggests your network (where most of your automatic devices are), e.g. `192.168.100.0/24`.
-2. It pings every address at once, and tries the usual ports for those that block ping. A `/24`
-   (254 addresses) takes about 10 seconds.
+2. It pings every address (64 at a time), and tries the usual ports for those that block ping. It's
+   patient, so sleeping phones and slower networks (like a teammate's network through Tailscale) get
+   found too: 4 pings an address and 2 seconds to answer. A `/24` (254 addresses) takes about 30
+   seconds, and the popup counts the seconds. To change how patient it is: `SCAN_*` in
+   `backend/src/scan.php`.
 3. The list shows each device that answered. Ones already in NetTrack show their name; new ones have an
    **Add** button that opens Add Device with the IP filled in.
 
