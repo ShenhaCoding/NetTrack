@@ -14,12 +14,18 @@ Options -Indexes
     RewriteEngine On
     RewriteBase /
 
+    # On the server, Caddy does the https and passes the visit on to Apache as plain http, with
+    # "X-Forwarded-Proto: https". Redirects use that, so they stay on https.
+    RewriteRule ^ - [E=PROTO:http]
+    RewriteCond %{HTTP:X-Forwarded-Proto} =https
+    RewriteRule ^ - [E=PROTO:https]
+
     # The site itself opens the sign-in page (which goes on to the dashboard if you're signed in)
-    RewriteRule ^$ login [R=302,L]
+    RewriteRule ^$ %{ENV:PROTO}://%{HTTP_HOST}/login [R=302,L]
 
     # The old long addresses (bookmarks, old emails) go to the short ones, keeping ?status=... etc.
-    RewriteRule ^frontend/public/(?:index\.html)?$ login [R=301,L]
-    RewriteRule ^frontend/public/(login|dashboard|devices|device-form|reports|activity|settings)\.html$ $1 [R=301,L]
+    RewriteRule ^frontend/public/(?:index\.html)?$ %{ENV:PROTO}://%{HTTP_HOST}/login [R=301,L]
+    RewriteRule ^frontend/public/(login|dashboard|devices|device-form|reports|activity|settings)\.html$ %{ENV:PROTO}://%{HTTP_HOST}/$1 [R=301,L]
 
     # A short address shows its page. END = don't run these rules again on frontend/public/...
     RewriteRule ^(login|dashboard|devices|device-form|reports|activity|settings)$ frontend/public/$1.html [END]
