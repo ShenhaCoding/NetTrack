@@ -76,7 +76,7 @@ function alert_email_body(array $person, array $alerts): string
     return 'Hi ' . ucfirst($person['username']) . ",\n\n"
         . (count($alerts) === 1 ? 'NetTrack noticed this:' : 'NetTrack noticed these ' . count($alerts) . ' changes:') . "\n\n"
         . implode("\n", $lines) . "\n\n"
-        . 'See your devices: ' . config('app_url') . "/frontend/public/devices.html\n\n"
+        . 'See your devices: ' . config('app_url') . "/devices\n\n"
         . "--\nYou get this email because Email alerts is on in NetTrack (Settings -> Accounts).\n"
         . "Turn it off there to stop these emails.\n";
 }

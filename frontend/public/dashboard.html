@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Dashboard · NetTrack</title>
-    <link rel="icon" href="../src/assets/logo.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="../src/styles/style.css">
-    <script type="module" src="../src/pages/dashboard.js"></script>
+    <link rel="icon" href="/frontend/src/assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/frontend/src/styles/style.css">
+    <script type="module" src="/frontend/src/pages/dashboard.js"></script>
 </head>
 <body>
 <!-- The sidebar and header are added by src/components/layout.js -->
@@ -20,7 +20,7 @@
                 </div>
             </div>
             <div class="topbar-actions">
-                <form class="search" action="devices.html" method="get" role="search">
+                <form class="search" action="/devices" method="get" role="search">
                     <span data-icon="search"></span>
                     <input type="search" name="q" placeholder="Search devices..." aria-label="Search devices" autocomplete="off">
                 </form>
@@ -46,7 +46,7 @@
                         <h2>Recent Activity</h2>
                         <p>Latest changes across your network</p>
                     </div>
-                    <a class="card-link" href="activity.html">View all</a>
+                    <a class="card-link" href="/activity">View all</a>
                 </div>
                 <ul class="activity" data-activity></ul>
             </section>

@@ -112,6 +112,7 @@ test('Alert emails: the text lists the alerts and how to stop them', function ()
     contains('these 2 changes', $body);
     contains('Office Router is back online', $body);
     contains('Turn it off there', $body);
+    contains('See your devices: ' . config('app_url') . "/devices\n", $body, 'the short address of the Devices page');
 });
 
 test('Migrations are safe to run again', function () {

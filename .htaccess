@@ -4,10 +4,26 @@
 # backend/src, backend/config, backend/scripts, databased, deploy, docker and tests each have
 # their own .htaccess that blocks the browser.
 
-DirectoryIndex index.html
-
 # Don't list the files of a folder
 Options -Indexes
+
+# Short page addresses: nettrack.duckdns.org/devices shows frontend/public/devices.html.
+# Links to the pages: frontend/src/routes/index.js. mod_rewrite is turned on in docker/Dockerfile
+# (after pulling this, rebuild once: docker compose up -d --build).
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # The site itself opens the sign-in page (which goes on to the dashboard if you're signed in)
+    RewriteRule ^$ login [R=302,L]
+
+    # The old long addresses (bookmarks, old emails) go to the short ones, keeping ?status=... etc.
+    RewriteRule ^frontend/public/(?:index\.html)?$ login [R=301,L]
+    RewriteRule ^frontend/public/(login|dashboard|devices|device-form|reports|activity|settings)\.html$ $1 [R=301,L]
+
+    # A short address shows its page. END = don't run these rules again on frontend/public/...
+    RewriteRule ^(login|dashboard|devices|device-form|reports|activity|settings)$ frontend/public/$1.html [END]
+</IfModule>
 
 # Hide the git, editor and Claude folders
 RedirectMatch 404 /\.(git|idea|claude)

@@ -1,16 +1,14 @@
-// Links to every NetTrack page, worked out from where this file is,
-// so they still work if NetTrack is served from a sub-folder.
-
-const page = (file) => new URL(`../../public/${file}`, import.meta.url).pathname;
+// Links to every NetTrack page: short addresses like /devices. The root .htaccess shows the page
+// file for each one (/devices -> frontend/public/devices.html); a new page needs a line there too.
 
 export const routes = {
-    login: page('login.html'),
-    dashboard: page('dashboard.html'),
-    devices: page('devices.html'),
-    deviceForm: page('device-form.html'),
-    reports: page('reports.html'),
-    activity: page('activity.html'),
-    settings: page('settings.html'),
+    login: '/login',
+    dashboard: '/dashboard',
+    devices: '/devices',
+    deviceForm: '/device-form',
+    reports: '/reports',
+    activity: '/activity',
+    settings: '/settings',
 };
 
 // A link with a query string, skipping empty values: link(routes.devices, { status: 'online' }).

@@ -51,6 +51,7 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 - [x] 🟡 **Automated tests**: 65 tests of the API and the helper functions, with their own database: `docker compose run --rm tests`. GitHub runs them after every push too (green check or red X on each commit).
 - [x] 🟡 **Ready for a real server** (`deploy` branch, see `DEPLOY.md`): https with Caddy at nettrack.duckdns.org, long random passwords in `deploy/.env`, only https open to the internet, the https-only sign-in cookie, no version numbers or frames, a nightly database backup, and **Checks paused per network** when the server can't reach a network (only that network pauses).
 - [ ] 🟢 **Put it online**: create the server (Oracle or Azure), DuckDNS and Tailscale, then follow `DEPLOY.md`.
+- [x] 🟢 **Short page addresses:** `/login`, `/devices`, `/reports`, ... instead of `/frontend/public/devices.html`. The old long addresses jump to the short ones. After pulling it, rebuild once: `docker compose up -d --build`.
 - [ ] 🟢 **Maybe later:** a custom 404 page.
 
 ## Suggested order

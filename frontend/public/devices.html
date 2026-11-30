@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Devices · NetTrack</title>
-    <link rel="icon" href="../src/assets/logo.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="../src/styles/style.css">
-    <script type="module" src="../src/pages/devices.js"></script>
+    <link rel="icon" href="/frontend/src/assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/frontend/src/styles/style.css">
+    <script type="module" src="/frontend/src/pages/devices.js"></script>
 </head>
 <body>
 <!-- The sidebar and header are added by src/components/layout.js -->
@@ -20,7 +20,7 @@
                 </div>
             </div>
             <div class="topbar-actions">
-                <form class="search" action="devices.html" method="get" role="search" data-search-form>
+                <form class="search" action="/devices" method="get" role="search" data-search-form>
                     <span data-icon="search"></span>
                     <input type="search" name="q" placeholder="Search devices..." aria-label="Search devices" autocomplete="off">
                 </form>
@@ -40,7 +40,7 @@
                     <a class="btn btn-secondary" href="#" data-export download><span data-icon="download"></span>Export Excel</a>
                     <button class="btn btn-secondary" type="button" data-open-modal="import-modal" data-admin-only><span data-icon="upload"></span>Import CSV</button>
                     <button class="btn btn-secondary" type="button" data-open-modal="scan-modal" data-start-scan data-admin-only><span data-icon="radar"></span>Scan network</button>
-                    <a class="btn btn-primary" href="device-form.html" data-admin-only><span data-icon="plus"></span>Add device</a>
+                    <a class="btn btn-primary" href="/device-form" data-admin-only><span data-icon="plus"></span>Add device</a>
                 </div>
             </div>
 
@@ -67,7 +67,7 @@
                         <option value="100">100</option>
                     </select>
                 </label>
-                <a href="devices.html" data-clear-filters hidden>Clear filters</a>
+                <a href="/devices" data-clear-filters hidden>Clear filters</a>
                 <p class="filters-count" data-count></p>
             </form>
 
@@ -104,14 +104,14 @@
                 <span data-icon="search-x"></span>
                 <h3>No devices found</h3>
                 <p>Try a different search or clear the filters.</p>
-                <a class="btn btn-secondary" href="devices.html" data-clear-filters>Clear filters</a>
+                <a class="btn btn-secondary" href="/devices" data-clear-filters>Clear filters</a>
             </div>
 
             <div class="empty" data-empty="none" hidden>
                 <span data-icon="devices"></span>
                 <h3>No devices yet</h3>
                 <p>Add your first router, switch or PC to start tracking it.</p>
-                <a class="btn btn-primary" href="device-form.html" data-admin-only><span data-icon="plus"></span>Add device</a>
+                <a class="btn btn-primary" href="/device-form" data-admin-only><span data-icon="plus"></span>Add device</a>
             </div>
         </section>
     </main>
@@ -145,7 +145,7 @@
     </div>
     <div class="modal-actions">
         <button class="btn btn-secondary" type="button" data-close-modal>Close</button>
-        <a class="btn btn-primary" href="device-form.html" data-field="edit_url" data-admin-only><span data-icon="edit"></span>Edit device</a>
+        <a class="btn btn-primary" href="/device-form" data-field="edit_url" data-admin-only><span data-icon="edit"></span>Edit device</a>
     </div>
 </dialog>
 

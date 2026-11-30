@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Activity · NetTrack</title>
-    <link rel="icon" href="../src/assets/logo.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="../src/styles/style.css">
-    <script type="module" src="../src/pages/activity.js"></script>
+    <link rel="icon" href="/frontend/src/assets/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/frontend/src/styles/style.css">
+    <script type="module" src="/frontend/src/pages/activity.js"></script>
 </head>
 <body>
 <!-- Every change in NetTrack, newest first. The sidebar and header are added by src/components/layout.js -->
@@ -20,7 +20,7 @@
                 </div>
             </div>
             <div class="topbar-actions">
-                <form class="search" action="activity.html" method="get" role="search" data-search-form>
+                <form class="search" action="/activity" method="get" role="search" data-search-form>
                     <span data-icon="search"></span>
                     <input type="search" name="q" placeholder="Search activity..." aria-label="Search activity" autocomplete="off">
                 </form>
@@ -59,7 +59,7 @@
                         <option value="system">NetTrack (automatic)</option>
                     </select>
                 </label>
-                <a href="activity.html" data-clear-filters hidden>Clear filters</a>
+                <a href="/activity" data-clear-filters hidden>Clear filters</a>
                 <p class="filters-count" data-count></p>
             </form>
 

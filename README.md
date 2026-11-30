@@ -14,14 +14,14 @@ The pages are plain HTML files; JavaScript asks the PHP backend for the data as 
 NetTrack/
 ├── .github/workflows/tests.yml  GitHub runs the automated tests after every push
 ├── frontend/                  ← everything the browser loads
-│   ├── public/                the pages
+│   ├── public/                the pages, each at a short address: login.html is /login
 │   │   ├── login.html         Sign in
 │   │   ├── dashboard.html     Summary cards, status chart, recent activity
 │   │   ├── devices.html       Device list: search, filters, sorting, Delete selected, View / Delete popups
-│   │   ├── device-form.html   Add Device, and Edit Device (device-form.html?id=5)
+│   │   ├── device-form.html   Add Device, and Edit Device (/device-form?id=5)
 │   │   ├── reports.html       Status over time (7/30/90 days), devices by type, least reliable devices
 │   │   ├── activity.html      Every change, with search, filters and pages
-│   │   └── settings.html      About, Accounts, Users (administrators), Credits (settings.html?tab=users)
+│   │   └── settings.html      About, Accounts, Users (administrators), Credits (/settings?tab=users)
 │   └── src/                   JavaScript modules, styles and images
 │       ├── pages/             one script per page (login.js, devices.js, …)
 │       ├── components/        shared pieces: layout (sidebar, header, account popup), alerts bell, icons,
@@ -63,13 +63,22 @@ NetTrack/
 ├── docker-compose.yml         runs everything in Docker with one command
 ├── DEPLOY.md                  how to put NetTrack online
 ├── tests/                     automated tests (docker compose run --rm tests)
-└── index.html                 sends you to frontend/public/login.html
+└── .htaccess                  short page addresses, and what the browser may open
 ```
 
 The browser can only open `frontend/` and `backend/api/`. `backend/src`, `backend/config`, `backend/scripts`,
 `databased`, `deploy`, `docker` and `tests` each have an `.htaccess` with `Require all denied`, and the root `.htaccess`
 blocks `docker-compose.yml`, `.env` files and the notes (`README.md`, `TODO.md`, `DEPLOY.md`). It also tells
 browsers never to show NetTrack inside another website's frame.
+
+**Page addresses.** Every page has a short address: `/login`, `/dashboard`, `/devices`, `/device-form`,
+`/reports`, `/activity` and `/settings` (e.g. `http://localhost:8080/devices?status=offline`). The root
+`.htaccess` shows the page file for each one (`/devices` shows `frontend/public/devices.html`), opening the site
+itself goes to `/login`, and the old long addresses (`/frontend/public/devices.html`) jump to the short ones, so
+old bookmarks still work. The pages load their styles and scripts with full paths (`/frontend/src/...`) so they
+work at a short address. A new page needs its name in `.htaccess` and in `frontend/src/routes/index.js`. This uses
+Apache's rewrite module, turned on in `docker/Dockerfile`: after pulling this change, rebuild once with
+`docker compose up -d --build`.
 
 **Where do I change things?**
 
@@ -78,6 +87,7 @@ browsers never to show NetTrack inside another website's frame.
 | Colors, spacing, fonts | `frontend/src/styles/style.css` (colors are at the top) |
 | What a page shows | the page in `frontend/public/` and its script in `frontend/src/pages/` |
 | The sidebar, page header or account popup | `frontend/src/components/layout.js` |
+| Page addresses (`/devices`) | `.htaccess` (root) and `frontend/src/routes/index.js` |
 | How devices are saved or searched | `backend/src/devices.php` and `backend/api/devices.php` |
 | Device types (Router, Phone…) | `frontend/src/validation/device-types.json`: name, name on Reports and bar colour. The backend reads the same file |
 | Form checks | `backend/src/` (always checked) and `frontend/src/validation/` (checked first, in the browser) |
@@ -271,7 +281,7 @@ still has to be typed in: Docker can't see it.
 ## Reports
 
 - **Device status over time:** green Online, red Offline and orange Maintenance lines, one point per day. Choose
-  **Last 7 days**, **30 days** or **90 days** (kept in the address bar: `reports.html?days=30`). Today's numbers
+  **Last 7 days**, **30 days** or **90 days** (kept in the address bar: `/reports?days=30`). Today's numbers
   are at the end of the lines; point at any day to see its date and numbers. The scale fits your devices (0 to 5
   for 4 devices, 0 to 125 for 96), and days before NetTrack saved any numbers are grey with **No history yet**.
   On a phone the chart scrolls sideways inside its card, starting at today.
