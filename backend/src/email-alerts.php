@@ -88,3 +88,38 @@ function send_test_email(array $user): void
         'Hi ' . display_name($user) . ",\n\nThis is a test from NetTrack: alert emails can reach you.\n\n"
         . 'NetTrack: ' . config('app_url') . "\n");
 }
+
+// The weekend backup email (deploy/backup.sh -> backend/scripts/email-backup.php): its subject and
+// text, for the backup file at $path.
+function backup_email(string $path): array
+{
+    $name = basename($path);
+    $made = is_file($path) ? filemtime($path) : time();
+    $restore = "gunzip -c backups/$name | docker compose exec -T db sh -c 'mariadb -u root -p\"\$MARIADB_ROOT_PASSWORD\" nettrack'";
+
+    return [
+        'NetTrack backup ' . date('D j M Y', $made),
+        "NetTrack's database backup is attached: $name (" . file_size_label(is_file($path) ? filesize($path) : 0) . '), made '
+        . date('l j F Y \a\t g:i A', $made) . ".\n\n"
+        . "Keep this email: it's the copy that stays safe even if the server is lost. It holds every device,\n"
+        . "its history and the accounts (passwords only scrambled), so don't forward it.\n\n"
+        . "To put it back on a NetTrack server (this replaces the data that's there):\n"
+        . "  1. Copy the file into the server's NetTrack/deploy/backups folder.\n"
+        . "  2. In the deploy folder run:\n"
+        . "     $restore\n"
+        . "More in DEPLOY.md, \"Backups\".\n\n"
+        . "--\nSent by " . config('app_url') . " every Saturday and Sunday (BACKUP_EMAIL in deploy/.env).\n",
+    ];
+}
+
+// 845 bytes, 52 KB, 1.3 MB
+function file_size_label(int $bytes): string
+{
+    if ($bytes < 1024) {
+        return "$bytes bytes";
+    }
+    if ($bytes < 1024 * 1024) {
+        return round($bytes / 1024) . ' KB';
+    }
+    return round($bytes / 1048576, 1) . ' MB';
+}

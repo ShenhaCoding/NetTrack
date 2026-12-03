@@ -51,6 +51,59 @@ test('Editing a device saves it and logs "marked offline"', function () {
     same('Lab Switch 2 marked offline', $stmt->fetchColumn());
 });
 
+test('Saving over a change someone else made after you opened the form gets 409 and says who', function () {
+    $device = add_device(['location' => 'Lab']);
+    same(0, $device['version'], 'a new device');
+    $form = fn(array $changes) => $changes + [
+        'name' => $device['name'], 'type' => $device['type'], 'ip_address' => $device['ip_address'],
+        'location' => 'Lab', 'status' => $device['mode'],
+    ];
+    $other = add_account(['role' => 'Administrator']);
+    $otherBrowser = signed_in($other['username']);
+    try {
+        conflicting_saves($device, $form, $other, $otherBrowser);
+    } finally {
+        // Other tests need admin to be the only Administrator
+        expect_status(200, admin()->delete("users.php?id={$other['id']}"), 'delete the second Administrator');
+    }
+});
+
+function conflicting_saves(array $device, callable $form, array $other, Browser $otherBrowser): void
+{
+    // Both open the form (version 0). The other administrator saves first.
+    $response = $otherBrowser->put("devices.php?id={$device['id']}", $form(['location' => 'Room 2', 'version' => 0]));
+    expect_status(200, $response, 'the first save');
+    same(1, $response->data['device']['version']);
+
+    // Then admin saves the form it opened before that: refused, nothing overwritten
+    $response = admin()->put("devices.php?id={$device['id']}", $form(['name' => 'Mine', 'version' => 0]));
+    expect_status(409, $response, 'saving an old version');
+    contains(ucfirst($other['username']) . ' changed this device after you opened it (Today, ', $response->data['error']);
+    same('Room 2', $response->data['device']['location'], 'the device as it is now');
+    same(1, $response->data['device']['version']);
+    same($device['name'], find_device($device['id'])['name'], 'not saved');
+    same('Room 2', find_device($device['id'])['location'], 'their change is kept');
+
+    // "Save mine anyway" sends the version it was just shown
+    $response = admin()->put("devices.php?id={$device['id']}", $form(['name' => 'Mine', 'version' => 1]));
+    expect_status(200, $response, 'saving over it on purpose');
+    same('Mine', $response->data['device']['name']);
+    same(2, $response->data['device']['version']);
+
+    // Your own save from another tab
+    $response = admin()->put("devices.php?id={$device['id']}", $form(['name' => 'Mine again', 'version' => 1]));
+    expect_status(409, $response, 'another tab');
+    contains('You changed this device in another tab or window', $response->data['error']);
+
+    // The automatic checks don't count as a change (they update the device every minute)
+    db()->prepare("UPDATE devices SET status = 'offline', last_checked_at = NOW(), response_ms = NULL WHERE id = ?")->execute([$device['id']]);
+    expect_status(200, admin()->put("devices.php?id={$device['id']}", $form(['name' => 'Mine', 'version' => 2])), 'after a check');
+
+    // Without a version (a script, an older page) it just saves
+    expect_status(200, admin()->put("devices.php?id={$device['id']}", $form(['name' => 'No version'])), 'no version');
+    same(4, find_device($device['id'])['edit_version']);
+}
+
 test('A device that no longer exists gets 404', function () {
     expect_status(404, admin()->get('devices.php?id=999999'), 'View');
     expect_status(404, admin()->put('devices.php?id=999999', ['name' => 'Gone']), 'Edit');

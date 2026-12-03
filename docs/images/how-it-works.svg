@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>How NetTrack fits together: cloud server, Tailscale, the laptops and the home networks</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#4a6178"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3d8a4a"/>
+    </marker>
+    <style>
+      .title { font-size: 15px; font-weight: 700; fill: #1f2d3d; }
+      .text { font-size: 12.5px; fill: #3b4a5a; }
+      .small { font-size: 11.5px; fill: #5b6b7b; }
+      .mono { font-family: Consolas, Menlo, monospace; font-size: 12px; fill: #1f2d3d; }
+      .label { font-size: 11.5px; fill: #4a6178; font-weight: 600; }
+      .label-green { font-size: 11.5px; fill: #2f6e3a; font-weight: 600; }
+      .box { fill: #ffffff; stroke: #b8cddb; stroke-width: 1.5; }
+      .line { stroke: #4a6178; stroke-width: 1.8; fill: none; }
+      .tunnel { stroke: #3d8a4a; stroke-width: 2.2; fill: none; stroke-dasharray: 7 5; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="760" fill="#f7fafb"/>
+
+  <!-- People -->
+  <rect x="30" y="70" width="210" height="118" rx="12" class="box"/>
+  <text x="135" y="98" text-anchor="middle" class="title">People using NetTrack</text>
+  <text x="135" y="122" text-anchor="middle" class="text">a laptop or phone browser,</text>
+  <text x="135" y="140" text-anchor="middle" class="text">anywhere with internet</text>
+  <text x="135" y="164" text-anchor="middle" class="mono">nettrack.duckdns.org</text>
+  <text x="135" y="181" text-anchor="middle" class="small">each with their own account</text>
+
+  <!-- DuckDNS -->
+  <rect x="30" y="252" width="210" height="88" rx="12" class="box"/>
+  <text x="135" y="280" text-anchor="middle" class="title">DuckDNS</text>
+  <text x="135" y="303" text-anchor="middle" class="text">the free name, pointing to</text>
+  <text x="135" y="321" text-anchor="middle" class="text">the cloud server's address</text>
+  <path d="M110 188 L110 250" class="line" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <text x="118" y="224" class="label">1. where is it?</text>
+
+  <!-- What still works -->
+  <rect x="30" y="400" width="210" height="150" rx="12" fill="#eef6ef" stroke="#9cc5a1" stroke-width="1.5"/>
+  <text x="135" y="428" text-anchor="middle" class="title">Your PC can be off</text>
+  <text x="135" y="452" text-anchor="middle" class="text">The website, history,</text>
+  <text x="135" y="470" text-anchor="middle" class="text">reports, alerts and accounts</text>
+  <text x="135" y="488" text-anchor="middle" class="text">all live on the cloud server,</text>
+  <text x="135" y="506" text-anchor="middle" class="text">so NetTrack stays online</text>
+  <text x="135" y="524" text-anchor="middle" class="text">day and night.</text>
+
+  <!-- Cloud server -->
+  <rect x="300" y="40" width="560" height="390" rx="16" fill="#eef4f8" stroke="#8fb1c7" stroke-width="2"/>
+  <text x="322" y="70" class="title">Cloud server</text>
+  <text x="322" y="91" class="small">Azure for Students · Ubuntu · everything runs in Docker, 24/7</text>
+
+  <rect x="322" y="112" width="160" height="82" rx="10" class="box"/>
+  <text x="402" y="138" text-anchor="middle" class="title">Caddy</text>
+  <text x="402" y="160" text-anchor="middle" class="text">https, free certificate</text>
+  <text x="402" y="178" text-anchor="middle" class="small">the only open door</text>
+
+  <rect x="502" y="112" width="160" height="82" rx="10" class="box"/>
+  <text x="582" y="138" text-anchor="middle" class="title">NetTrack website</text>
+  <text x="582" y="160" text-anchor="middle" class="text">pages + PHP API</text>
+  <text x="582" y="178" text-anchor="middle" class="small">(Apache)</text>
+
+  <rect x="682" y="112" width="160" height="82" rx="10" class="box"/>
+  <text x="762" y="138" text-anchor="middle" class="title">Database</text>
+  <text x="762" y="160" text-anchor="middle" class="text">MariaDB: devices,</text>
+  <text x="762" y="178" text-anchor="middle" class="small">history, accounts, activity</text>
+
+  <rect x="502" y="232" width="160" height="82" rx="10" class="box"/>
+  <text x="582" y="258" text-anchor="middle" class="title">Monitor</text>
+  <text x="582" y="280" text-anchor="middle" class="text">pings each device</text>
+  <text x="582" y="298" text-anchor="middle" class="small">every minute, saves status</text>
+
+  <rect x="682" y="232" width="160" height="82" rx="10" class="box"/>
+  <text x="762" y="258" text-anchor="middle" class="title">Nightly backup</text>
+  <text x="762" y="280" text-anchor="middle" class="text">2:30 AM, keeps 14</text>
+  <text x="762" y="298" text-anchor="middle" class="small">Sat + Sun: also emailed</text>
+
+  <rect x="322" y="344" width="520" height="66" rx="10" fill="#e8f3ea" stroke="#9cc5a1" stroke-width="1.5"/>
+  <text x="582" y="370" text-anchor="middle" class="title">Tailscale on the server</text>
+  <text x="582" y="392" text-anchor="middle" class="text">a private, encrypted network to the laptops below</text>
+
+  <!-- arrows inside the server -->
+  <path d="M482 153 L500 153" class="line" marker-end="url(#arrow)"/>
+  <path d="M662 153 L680 153" class="line" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <path d="M640 232 L700 196" class="line" marker-end="url(#arrow)"/>
+  <path d="M762 232 L762 196" class="line" marker-start="url(#arrow)"/>
+  <path d="M582 314 L582 342" class="line" marker-end="url(#arrow)"/>
+  <text x="590" y="333" class="label">pings</text>
+
+  <!-- people -> Caddy -->
+  <path d="M240 128 L320 146" class="line" marker-end="url(#arrow)"/>
+  <text x="248" y="104" class="label">2. https</text>
+  <text x="248" y="118" class="small">(encrypted)</text>
+
+  <!-- Gmail -->
+  <rect x="910" y="180" width="260" height="122" rx="12" fill="#fdf1f1" stroke="#e3a5a5" stroke-width="1.5"/>
+  <text x="1040" y="208" text-anchor="middle" class="title">Team Gmail</text>
+  <text x="1040" y="232" text-anchor="middle" class="text">sends the alert emails</text>
+  <text x="1040" y="250" text-anchor="middle" class="text">("Phone 1 went offline")</text>
+  <text x="1040" y="268" text-anchor="middle" class="text">and keeps the weekend</text>
+  <text x="1040" y="286" text-anchor="middle" class="text">backup copies off the server</text>
+  <path d="M860 245 L908 245" class="line" marker-end="url(#arrow)"/>
+  <text x="868" y="236" class="small">email</text>
+
+  <!-- tunnels to the laptops -->
+  <path d="M440 410 L440 488" class="tunnel" marker-end="url(#arrow-green)"/>
+  <path d="M724 410 L724 488" class="tunnel" marker-end="url(#arrow-green)"/>
+  <text x="582" y="455" text-anchor="middle" class="label-green">encrypted tunnels (Tailscale)</text>
+
+  <!-- laptops -->
+  <rect x="300" y="490" width="270" height="88" rx="12" class="box"/>
+  <text x="435" y="517" text-anchor="middle" class="title">Your laptop</text>
+  <text x="435" y="540" text-anchor="middle" class="text">Tailscale "subnet router":</text>
+  <text x="435" y="560" text-anchor="middle" class="mono">shares 192.168.100.0/24</text>
+
+  <rect x="590" y="490" width="270" height="88" rx="12" class="box"/>
+  <text x="725" y="517" text-anchor="middle" class="title">Teammate's laptop</text>
+  <text x="725" y="540" text-anchor="middle" class="text">Tailscale "subnet router":</text>
+  <text x="725" y="560" text-anchor="middle" class="mono">shares 192.168.1.0/24</text>
+
+  <path d="M435 578 L435 616" class="line" marker-end="url(#arrow)"/>
+  <path d="M725 578 L725 616" class="line" marker-end="url(#arrow)"/>
+  <text x="443" y="602" class="label">ping</text>
+  <text x="733" y="602" class="label">ping</text>
+
+  <!-- home networks -->
+  <rect x="300" y="618" width="270" height="112" rx="12" fill="#fbf8e8" stroke="#dcd597" stroke-width="1.5"/>
+  <text x="435" y="645" text-anchor="middle" class="title">Home network</text>
+  <text x="435" y="666" text-anchor="middle" class="mono">192.168.100.x</text>
+  <text x="435" y="689" text-anchor="middle" class="text">router .1, phones, laptops,</text>
+  <text x="435" y="707" text-anchor="middle" class="text">printer, other devices</text>
+
+  <rect x="590" y="618" width="270" height="112" rx="12" fill="#fbf8e8" stroke="#dcd597" stroke-width="1.5"/>
+  <text x="725" y="645" text-anchor="middle" class="title">Teammate's home network</text>
+  <text x="725" y="666" text-anchor="middle" class="mono">192.168.1.x</text>
+  <text x="725" y="689" text-anchor="middle" class="text">router .1, phone, laptop,</text>
+  <text x="725" y="707" text-anchor="middle" class="text">other devices</text>
+
+  <!-- when a laptop is off -->
+  <rect x="910" y="490" width="260" height="168" rx="12" fill="#fff8e1" stroke="#dcd597" stroke-width="1.5"/>
+  <text x="1040" y="518" text-anchor="middle" class="title">A laptop is off?</text>
+  <text x="1040" y="542" text-anchor="middle" class="text">The server can't reach that</text>
+  <text x="1040" y="560" text-anchor="middle" class="text">network, so NetTrack shows</text>
+  <text x="1040" y="580" text-anchor="middle" class="title" font-size="13">Checks paused for 192.168.1.x</text>
+  <text x="1040" y="602" text-anchor="middle" class="text">and keeps its statuses (no false</text>
+  <text x="1040" y="620" text-anchor="middle" class="text">"Offline"). The other network is</text>
+  <text x="1040" y="638" text-anchor="middle" class="text">still checked as usual.</text>
+</svg>

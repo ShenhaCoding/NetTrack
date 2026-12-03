@@ -140,6 +140,7 @@ MAIL_SECURE=tls
 MAIL_USERNAME=
 MAIL_PASSWORD=
 MAIL_FROM=
+BACKUP_EMAIL=
 CLOUDFLARE_TUNNEL_TOKEN=
 EOF
     )
@@ -185,7 +186,7 @@ fi
 title "7/7  Daily backup and Tailscale"
 # A copy of the database every night at 2:30, in deploy/backups (backup.sh keeps 14)
 echo "30 2 * * * $USER_NAME bash $NETTRACK_DIR/deploy/backup.sh >/dev/null 2>&1" >/etc/cron.d/nettrack-backup
-echo "Daily database backup: on (deploy/backups)."
+echo "Daily database backup: on (deploy/backups). Emails and weekend backup copies: bash deploy/email-setup.sh"
 
 # Tailscale lets this server reach the devices in your own network (DEPLOY.md, step 6)
 if command -v tailscale >/dev/null; then

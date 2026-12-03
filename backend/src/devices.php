@@ -198,15 +198,24 @@ function ip_taken(string $ip, int $exceptId): bool
 }
 
 // Add a device (no $id) or update one. Returns its id.
-function save_device(array $data, ?int $id = null): int
+// Add a device ($id = null) or update it. An update with $version only saves if nobody saved the
+// device since that version was read; otherwise it returns 0 (someone else changed it meanwhile).
+function save_device(array $data, ?int $id = null, ?int $version = null): int
 {
     $fields = ['name', 'type', 'ip_address', 'mac_address', 'location', 'manufacturer', 'notes', 'status', 'auto_check'];
     $values = array_map(fn($field) => $data[$field] === '' ? null : $data[$field], $fields);
 
     if ($id) {
         $set = implode(', ', array_map(fn($field) => "$field = ?", $fields));
-        db()->prepare("UPDATE devices SET $set WHERE id = ?")->execute([...$values, $id]);
-        return $id;
+        $sql = "UPDATE devices SET $set, edit_version = edit_version + 1 WHERE id = ?";
+        $params = [...$values, $id];
+        if ($version !== null) {
+            $sql .= ' AND edit_version = ?';
+            $params[] = $version;
+        }
+        $stmt = db()->prepare($sql);
+        $stmt->execute($params);
+        return $version === null || $stmt->rowCount() ? $id : 0;
     }
 
     $columns = implode(', ', $fields);
@@ -263,5 +272,6 @@ function device_to_array(array $device): array
         'last_checked' => last_checked_label($device),
         'response'     => response_label($device),
         'added'        => date('M j, Y', strtotime($device['created_at'])),
+        'version'      => (int) ($device['edit_version'] ?? 0), // the Edit form sends it back
     ];
 }

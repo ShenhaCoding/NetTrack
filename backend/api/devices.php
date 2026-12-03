@@ -7,7 +7,9 @@
 //   GET    devices.php?export=csv&q=&status=&type=&sort=&dir=  -> the same as a CSV file (for Import CSV)
 //   GET    devices.php?id=5                    -> {device, history}
 //   POST   devices.php            {name, ...}  -> {device, pinged, message}   (adds a device)
-//   PUT    devices.php?id=5       {name, ...}  -> {device, pinged, message}   (updates it)
+//   PUT    devices.php?id=5       {name, ..., version} -> {device, pinged, message}   (updates it)
+//                                              409 {error, device}: saved by someone else after the
+//                                              form opened (version is old); device = how it is now
 //   POST   devices.php?action=import {csv}     -> {message, added}   (Import CSV; 422 lists the bad rows)
 //   DELETE devices.php?id=5                    -> {message}
 //   DELETE devices.php?ids=1,2,3               -> {message, deleted}   (Delete selected, up to 100)
@@ -30,10 +32,37 @@ function device_from_query(?int $id): array
     return $device;
 }
 
+// 409: the device was saved by someone else (or in another tab) after the Edit form was opened.
+// Says who and when, and sends the device as it is now, so the form can show what they changed.
+function edit_conflict(array $user, array $current): never
+{
+    $stmt = db()->prepare('SELECT user_id, user_name, created_at FROM activity_logs
+                           WHERE device_id = ? AND user_name IS NOT NULL
+                           ORDER BY id DESC LIMIT 1');
+    $stmt->execute([$current['id']]);
+    $last = $stmt->fetch();
+
+    $when = $last ? ' (' . when_label(strtotime($last['created_at'])) . ')' : '';
+    $message = match (true) {
+        !$last                                       => 'Someone else changed this device after you opened it.',
+        (int) $last['user_id'] === (int) $user['id'] => "You changed this device in another tab or window after this one was opened$when.",
+        default                                      => ucfirst($last['user_name']) . " changed this device after you opened it$when.",
+    };
+    json_response(['error' => $message, 'device' => device_to_array($current)], 409);
+}
+
 // Add a device ($device = null) or update it with the sent JSON.
 function save_from_request(array $user, ?array $device): never
 {
-    [$values, $errors] = validate_device(request_data(), $device);
+    $input = request_data();
+    // The Edit form sends the version it opened. Saved by someone else since then? Then say so
+    // instead of overwriting their change. (Without a version, e.g. from a script, it just saves.)
+    $version = $device && is_numeric($input['version'] ?? null) ? (int) $input['version'] : null;
+    if ($version !== null && $version !== (int) $device['edit_version']) {
+        edit_conflict($user, $device);
+    }
+
+    [$values, $errors] = validate_device($input, $device);
     if ($errors) {
         json_error('Please fix the highlighted fields.', 422, $errors);
     }
@@ -41,7 +70,13 @@ function save_from_request(array $user, ?array $device): never
     // All or nothing: if any step fails, nothing is saved (no half-saved device)
     db()->beginTransaction();
     try {
-        $savedId = save_device($values, $device['id'] ?? null);
+        $savedId = save_device($values, $device['id'] ?? null, $version);
+        if (!$savedId) {
+            // Someone saved it in the split second since the check above
+            db()->rollBack();
+            $current = find_device($device['id']);
+            $current ? edit_conflict($user, $current) : json_error('That device no longer exists.', 404);
+        }
 
         if (!$device) {
             log_activity($user['id'], 'added', "{$values['name']} added", $savedId);

@@ -115,6 +115,41 @@ test('Alert emails: the text lists the alerts and how to stop them', function ()
     contains('See your devices: ' . config('app_url') . "/devices\n", $body, 'the short address of the Devices page');
 });
 
+test('An email with an attached file (the weekend backup)', function () {
+    $file = tempnam(sys_get_temp_dir(), 'backup');
+    $content = gzencode(str_repeat("INSERT INTO devices VALUES (1, 'Router');\n.hidden line\n", 200));
+    file_put_contents($file, $content);
+    try {
+        $email = email_message('nettrack@example.com', "team@example.com\r\nBcc: someone@example.com", 'NetTrack backup', "Hi,\n.dot line\n", ['nettrack-2026-12-05-0230.sql.gz' => $file]);
+        check(!preg_match('/^Bcc:/mi', $email), 'no extra header can sneak in through the address');
+        contains('Content-Type: multipart/mixed; boundary="nettrack-', $email);
+        contains('Content-Type: application/gzip; name="nettrack-2026-12-05-0230.sql.gz"', $email);
+        contains('Content-Disposition: attachment; filename="nettrack-2026-12-05-0230.sql.gz"', $email);
+        check(!preg_match("/(?<!\r)\n/", $email), 'every line ends with \r\n');
+        check(max(array_map('strlen', explode("\r\n", $email))) <= 998, 'no line is longer than email allows');
+
+        // The attached file comes back exactly as it was
+        preg_match('/boundary="([^"]+)"/', $email, $m);
+        $parts = explode("--{$m[1]}", $email);
+        same(4, count($parts), 'headers, text, file, end');
+        contains("Hi,\r\n.dot line", $parts[1]);
+        same($content, base64_decode(explode("\r\n\r\n", $parts[2], 2)[1]), 'the attached file');
+
+        $plain = email_message('nettrack@example.com', 'team@example.com', 'Test', 'Hello');
+        contains('Content-Type: text/plain; charset=UTF-8', $plain);
+        check(!str_contains($plain, 'multipart'), 'no attachment, no multipart');
+    } finally {
+        unlink($file);
+    }
+
+    [$subject, $body] = backup_email('deploy/backups/nettrack-2026-12-05-0230.sql.gz');
+    contains('NetTrack backup', $subject);
+    contains('nettrack-2026-12-05-0230.sql.gz', $body);
+    contains('gunzip -c backups/nettrack-2026-12-05-0230.sql.gz | docker compose exec -T db', $body, 'how to put it back');
+    same('52 KB', file_size_label(52 * 1024));
+    same('1.3 MB', file_size_label((int) (1.3 * 1048576)));
+});
+
 test('Migrations are safe to run again', function () {
     run_migrations(migration_files()); // run_migrations() throws if one isn't
     check(is_file(migrated_marker()), 'the marker file is written');

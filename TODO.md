@@ -14,15 +14,15 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 - [x] 🟢 **A deleted account's changes showed as "System"** (and a manual "marked offline" could look like an alert). Each activity entry now keeps the person's name.
 - [x] 🟢 **The sample data was made up.** It's removed: new databases start with no devices, and `backend/scripts/remove-sample-data.php` cleans an older database (your own devices stay). Add your real devices (router, laptop, phone) set to Automatic (ping).
 
-## 2. Test (not checked yet)
+## 2. Test
 
-- [ ] Add **real devices** on your Wi-Fi with Automatic (ping): the router (`192.168.100.1`), your phone, another laptop. Turn one off and check that it goes Offline within about a minute.
-- [ ] Open NetTrack **from your phone** on the same Wi-Fi: `http://192.168.100.162:8080` (allow port 8080 in Windows Firewall if it doesn't load).
-- [ ] **Restart the PC** and check that NetTrack comes back by itself (after the restart fix above).
-- [ ] Check the **monitor container** is pinging: `docker compose logs -f monitor`.
-- [ ] The **Print report** button on Reports.
-- [ ] What the pages show when **the database is stopped** (`docker compose stop db`, then `docker compose start db`).
-- [ ] **Firefox** (and Safari if someone has a Mac or iPhone).
+- [x] **Real devices** with Automatic (ping). On the online site, phone1 (a real phone on `192.168.100.x`) is checked every minute: it goes Offline when it sleeps and Online when it wakes, with the alerts in Activity. A device that stopped answering was marked Offline at the next round (9 seconds later; a round runs every minute).
+- [ ] Open NetTrack **from your phone**: https://nettrack.duckdns.org (Wi-Fi or mobile data). Sign in, open the menu, Devices and a device's View. (The phone-sized layout works in a phone-sized browser window, but the server logs show no visit from a real phone yet.)
+- [ ] **Restart the PC** and check that NetTrack comes back by itself. The containers restart by themselves (`restart: unless-stopped`), but on the laptop that was checked, Docker Desktop's **Start Docker Desktop when you sign in** is off: turn it on (Docker Desktop → Settings → General), then restart and check.
+- [x] The **monitor container** is pinging: the server's `docker compose logs monitor` shows a round every minute ("Checked 1 device(s)").
+- [x] The **Print report** button on Reports opens the print window, and Save as PDF gives a clean report: no sidebar or buttons, and no card cut in half.
+- [x] **The database stopped** (`docker compose stop db`): every page shows "NetTrack can't reach its database right now ... Try again in a minute" (it showed a technical MySQL message before; the details now go to the log). After `docker compose start db` everything works again, still signed in.
+- [ ] **Firefox** (and Safari if someone has a Mac or iPhone). Not installed on the laptop that was checked; Edge and Chrome work.
 
 ## 3. Add — most important
 
@@ -32,6 +32,7 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 - [x] 🟡 **Email alerts** when a device goes offline or comes back: each person's own switch in Settings (off by default), at most one email every 10 minutes, and a Mailpit test inbox.
 - [x] 🔴 **More than one user.** Settings → Users lists every account with Add, Edit and Delete. Administrators can do everything, Viewers can only look, and the last Administrator can't be deleted.
 - [x] 🟡 **Login protection.** 5 wrong passwords lock the login for 15 minutes, 30 minutes without activity signs you out, and only one sign-in per account works (signing in elsewhere signs the older one out, so everyone needs their own account).
+- [x] 🟢 **"Someone else changed this device" warning.** If a device was saved after you opened its Edit form, Save says who changed it and when, marks what they changed, and offers **Use their version** or **Save mine anyway** (nothing is overwritten by accident).
 
 ## 4. Add — good improvements
 
@@ -48,15 +49,18 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 - [x] 🟢 **Remove the XAMPP leftovers** from `README.md` and the code comments.
 - [x] 🟢 **Device types were written in three places.** They're now only in `frontend/src/validation/device-types.json`, which the backend reads too.
 - [x] 🟢 **Hide `README.md` and `TODO.md` from the browser.** The root `.htaccess` blocks every `.md` file.
-- [x] 🟡 **Automated tests**: 67 tests of the API and the helper functions, with their own database: `docker compose run --rm tests`. GitHub runs them after every push too (green check or red X on each commit).
+- [x] 🟡 **Automated tests**: 69 tests of the API and the helper functions, with their own database: `docker compose run --rm tests`. GitHub runs them after every push too (green check or red X on each commit).
 - [x] 🟡 **Ready for a real server** (`deploy` branch, see `DEPLOY.md`): https with Caddy at nettrack.duckdns.org, long random passwords in `deploy/.env`, only https open to the internet, the https-only sign-in cookie, no version numbers or frames, a nightly database backup, and **Checks paused per network** when the server can't reach a network (only that network pauses).
-- [ ] 🟢 **Put it online**: create the server (Oracle or Azure), DuckDNS and Tailscale, then follow `DEPLOY.md`.
+- [x] 🟢 **Put it online**: https://nettrack.duckdns.org on an Azure for Students server, with DuckDNS, Caddy (https) and Tailscale to both home networks (`DEPLOY.md`).
+- [x] 🟡 **Emails and off-server backups:** `deploy/email-setup.sh` sets up one team Gmail that sends the alert emails and receives a copy of the database backup every **Saturday and Sunday** (`deploy/backup.sh`; `bash deploy/backup.sh --email` sends one now). What happened each night is in `deploy/backups/backup.log`.
+- [ ] 🟢 **Turn the emails on online:** create the team Gmail with 2-Step Verification and an app password, run `bash deploy/email-setup.sh` on the server, then each person sets a real email and **Email alerts** in Settings → Accounts.
+- [x] 🟢 **User guide** for the panel: `docs/USER-GUIDE.md`, every page with a screenshot and a diagram of how the online site reaches the home networks.
 - [x] 🟢 **Short page addresses:** `/login`, `/devices`, `/reports`, ... instead of `/frontend/public/devices.html`. The old long addresses jump to the short ones. After pulling it, rebuild once: `docker compose up -d --build`.
 - [ ] 🟢 **Maybe later:** a custom 404 page.
 
 ## Suggested order
 
-1. **Test** with real devices first, so you know what really happens on your network.
+1. ~~**Test** with real devices first~~ Done, except a real phone, restarting the PC and Firefox.
 2. ~~The quick fixes: restart policy, cache header, XAMPP clean-up, Phone/Laptop types and the port check.~~ Done.
 3. ~~History and uptime %, then offline alerts~~ Done.
 4. ~~Login protection, then more than one user~~ Done.

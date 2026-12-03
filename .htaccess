@@ -1,7 +1,7 @@
 # Apache rules for the project folder:
 #   frontend/      the pages, styles and scripts the browser loads
 #   backend/api/   the JSON the pages ask for
-# backend/src, backend/config, backend/scripts, databased, deploy, docker and tests each have
+# backend/src, backend/config, backend/scripts, databased, deploy, docker, docs and tests each have
 # their own .htaccess that blocks the browser.
 
 # Don't list the files of a folder

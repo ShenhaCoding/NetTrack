@@ -18,13 +18,16 @@ function db(): PDO
             PDO::ATTR_EMULATE_PREPARES   => false,
         ]);
     } catch (PDOException $ex) {
-        $message = 'Cannot connect to the database: ' . $ex->getMessage()
-            . '. Make sure MySQL is running and that you imported databased/schema/schema.sql.';
+        $detail = 'Cannot connect to the database: ' . $ex->getMessage() . '. Is the db container running?';
         if (PHP_SAPI === 'cli') {
-            fwrite(STDERR, $message . PHP_EOL);
+            fwrite(STDERR, $detail . PHP_EOL);
             exit(1);
         }
-        json_error($message, 500);
+        // The page shows a plain message; the details go to the log (docker compose logs app)
+        error_log($detail);
+        json_error("NetTrack can't reach its database right now, so nothing can be shown or saved. "
+            . 'Try again in a minute. If it stays like this, whoever runs NetTrack can start the database: '
+            . 'docker compose start db', 503);
     }
 
     // Use PHP's clock, so times like "2 mins ago" are right.

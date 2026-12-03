@@ -4,7 +4,8 @@
 //   await api.post('devices.php', { name: 'Core Router' });
 //
 // A failed request throws an ApiError with the server's message and, for forms,
-// a message per field (error.errors). Signed out (401) -> go to the login page.
+// a message per field (error.errors); error.data is the whole answer. Signed out (401) -> go to
+// the login page.
 //
 // api.refresh() is for the 30-second refreshes: they only count as activity
 // if the user clicked or typed since the last request.
@@ -16,11 +17,12 @@ import { flash } from '../components/toast.js';
 const BASE = new URL('../../../backend/api/', import.meta.url);
 
 export class ApiError extends Error {
-    constructor(message, status, errors = {}) {
+    constructor(message, status, errors = {}, data = {}) {
         super(message);
         this.name = 'ApiError';
         this.status = status;
         this.errors = errors;
+        this.data = data;
     }
 }
 
@@ -67,7 +69,7 @@ async function request(method, path, { query = {}, body, background = false } = 
         return new Promise(() => {}); // the page is going away: stop without an error
     }
     if (!response.ok) {
-        throw new ApiError(data.error || `The server answered with an error (${response.status}).`, response.status, data.errors || {});
+        throw new ApiError(data.error || `The server answered with an error (${response.status}).`, response.status, data.errors || {}, data);
     }
     return data;
 }

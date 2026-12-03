@@ -894,6 +894,33 @@ a.page-link:hover {
     color: var(--maintenance-text);
 }
 
+/* "Ana changed this device after you opened it" on Edit Device (pages/device-form.js) */
+.alert-conflict {
+    align-items: flex-start;
+    line-height: 1.5;
+}
+
+.alert-conflict p,
+.alert-conflict ul {
+    margin: 0 0 6px;
+}
+
+.alert-conflict ul {
+    padding-left: 18px;
+}
+
+.alert-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.field.is-changed :is(input, select, textarea) {
+    border-color: var(--maintenance-text);
+    box-shadow: 0 0 0 3px var(--maintenance-soft);
+}
+
 /* "Checks paused" under the header (components/checks-notice.js) */
 .checks-notice {
     align-items: flex-start;

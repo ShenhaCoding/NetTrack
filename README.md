@@ -8,6 +8,9 @@ Device status can be set by hand or checked **automatically** with ping.
 Built with plain **HTML, CSS, JavaScript, PHP 8 and MySQL** (no frameworks, no build step), and runs in **Docker**.
 The pages are plain HTML files; JavaScript asks the PHP backend for the data as JSON.
 
+**New to NetTrack?** [docs/USER-GUIDE.md](docs/USER-GUIDE.md) shows every page with screenshots, and a diagram of how
+the online site reaches your home networks.
+
 ## Folder structure
 
 ```
@@ -58,10 +61,11 @@ NetTrack/
 │   │   └── schema.sql         creates the database and tables (a new database)
 │   └── migrations/            changes for databases made before them (run by migrate.php)
 ├── deploy/                    ← NetTrack on a server (see DEPLOY.md): its Docker file, Caddy (https),
-│                              setup.sh, update.sh, backup.sh. Not used on your laptop.
+│                              setup.sh, update.sh, backup.sh, email-setup.sh. Not used on your laptop.
 ├── docker/                    Dockerfile + Apache settings
 ├── docker-compose.yml         runs everything in Docker with one command
 ├── DEPLOY.md                  how to put NetTrack online
+├── docs/                      USER-GUIDE.md (every page with screenshots) and its images
 ├── tests/                     automated tests (docker compose run --rm tests)
 └── .htaccess                  short page addresses, and what the browser may open
 ```
@@ -245,6 +249,11 @@ devices that went offline in the last 7 days: how many times, for how long in to
 
 The sort and rows choice are kept in the address bar with the search, so a link shows the same list.
 
+**Two people editing the same device:** the Edit form remembers which version of the device it opened
+(`devices.edit_version`, +1 at every save). If someone else saved it in the meantime, Save doesn't overwrite their
+change: the form says who changed it and when ("Ana changed this device after you opened it (Today, 3:15 PM)"),
+lists and marks what they changed, and offers **Use their version** or **Save mine anyway**.
+
 ## Export (Excel) and import (CSV)
 
 - **Export Excel** (everyone) downloads every device that matches the search and filters, in the list's order, as an
@@ -350,6 +359,10 @@ For Gmail, turn on **2-Step Verification** in your Google account, then create a
 (Google Account → Security → App passwords) and paste it above. `config.local.php` isn't in git, so the password
 stays on your PC. The monitor sends the emails, so also set `'app_url'` if people open NetTrack at another address.
 
+**On the online server**, `bash deploy/email-setup.sh` does this for you (DEPLOY.md, "Emails and weekend backups"):
+one team Gmail sends the alerts and also receives a copy of the database backup every Saturday and Sunday.
+`php backend/scripts/send-test-email.php you@example.com` sends a test email from the command line.
+
 ## Login protection
 
 - **Too many wrong passwords:** after 5 wrong passwords within 15 minutes, that account can't sign in for
@@ -390,7 +403,7 @@ Edit and Delete buttons, and the server refuses those changes from them anyway (
 | Table | What it stores |
 |---|---|
 | `users` | Accounts that can sign in, their newest sign-in (one per account), the newest alert each one has seen, and their Email alerts switch |
-| `devices` | Every device: name, type, IP, MAC, location, manufacturer, notes, status, ping setting |
+| `devices` | Every device: name, type, IP, MAC, location, manufacturer, notes, status, ping setting, and its edit version (for "someone else changed this device") |
 | `activity_logs` | Every add / edit / delete / status change and who did it (the name stays after the account is deleted), for **Recent Activity** |
 | `status_changes` | Every status change of every device, for the history and uptime in the **View** popup |
 | `status_snapshots` | Device counts for each day, for the **Device status over time** chart |
@@ -422,6 +435,8 @@ containers, with the online settings in `deploy/`:
   log instead of the page.
 - **Tailscale** on one computer in your network lets the server ping your devices. While that computer is off,
   NetTrack shows **Checks paused** (see Automatic status).
+- A database backup every night on the server, and on Saturdays and Sundays a copy by email
+  (`deploy/backup.sh`, `deploy/email-setup.sh`).
 
 Nothing changes for your laptop: keep using `docker compose up -d` in the main folder.
 
@@ -431,7 +446,7 @@ Nothing changes for your laptop: keep using `docker compose up -d` in the main f
 docker compose run --rm tests
 ```
 
-This runs every test (67 now) in about 25 seconds and ends with **All 67 tests passed**, or lists the ones that
+This runs every test (69 now) in about 25 seconds and ends with **All 69 tests passed**, or lists the ones that
 failed and why. Run it before you push, and always before merging `test` into `main`. The first run takes a
 minute longer, because Docker builds the tests container.
 
@@ -449,11 +464,11 @@ has the green check.
 | File | What it tests |
 |---|---|
 | `tests/auth-test.php` | Sign in and out, wrong passwords and the lock, one sign-in per account, a new password signs out, 401 when nobody is signed in, JSON only (CSRF) |
-| `tests/devices-test.php` | Add, edit, delete, 422 for wrong data, the same IP twice, search, filters, sorting, pages, the ping after saving, Excel and CSV export, import |
+| `tests/devices-test.php` | Add, edit, delete, 422 for wrong data, the same IP twice, someone else's change while editing (409), search, filters, sorting, pages, the ping after saving, Excel and CSV export, import |
 | `tests/reports-test.php` | Dashboard counts, alerts and the bell, Activity, Reports and its Excel file, least reliable devices |
 | `tests/users-test.php` | What a Viewer can't do, the account form, the last Administrator, deleting yourself, changing your password, the Email alerts switch |
 | `tests/checks-test.php` | Checks paused per network (only the unreachable one pauses, starting again, two networks, a device saved there), the monitor stopped, `set-password.php`, the https-only cookie, no emails without `MAIL_HOST` |
-| `tests/units-test.php` | Small functions called directly: durations, uptime %, Scan network ranges, CSV and Excel helpers, alert emails, migrations safe to run twice |
+| `tests/units-test.php` | Small functions called directly: durations, uptime %, Scan network ranges, CSV and Excel helpers, alert emails, an email with an attached backup, migrations safe to run twice |
 
 To add a test, put it in one of those files (or a new `tests/something-test.php`):
 

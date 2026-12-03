@@ -227,26 +227,45 @@ All commands below run on the server, in the deploy folder: `cd ~/NetTrack/deplo
 | `docker compose restart` | Restart everything |
 | `docker compose exec app php backend/scripts/set-password.php admin` | New password for an account (forgot it?) |
 | `bash backup.sh` | Back up the database now |
+| `bash backup.sh --email` | Back up the database now and email the copy |
+| `bash email-setup.sh` | Turn on emails, or change the Gmail account or where backups go |
 
 ### Backups
 
-Every night at 2:30 a copy of the database goes to `deploy/backups/` (the newest 14 are kept). Copy one to your
-laptop now and then, in PowerShell on your laptop:
+Every night at 2:30 a copy of the database goes to `deploy/backups/` (the newest 14 are kept). On **Saturdays and
+Sundays** that copy is also emailed to `BACKUP_EMAIL` (set up below), so a copy is safe even if the server is lost.
+`deploy/backups/backup.log` shows what happened each night. You can also copy one to your laptop, in PowerShell on
+your laptop:
 
 ```powershell
 scp -i C:\Users\you\Downloads\nettrack.key ubuntu@203.0.113.10:NetTrack/deploy/backups/nettrack-2026-11-14-0230.sql.gz .
 ```
 
-To put a backup back (this replaces the current data):
+To put a backup back (this replaces the current data), copy the file into `deploy/backups/` (from the email: save
+the attachment, then `scp` it the other way), and in the deploy folder:
 
 ```bash
 gunzip -c backups/nettrack-2026-11-14-0230.sql.gz | docker compose exec -T db sh -c 'mariadb -u root -p"$MARIADB_ROOT_PASSWORD" nettrack'
 ```
 
-### Email alerts
+### Emails and weekend backups
 
-Put your email account in `deploy/.env` (the `MAIL_` lines; `.env.example` shows Gmail), then
-`docker compose up -d`. With `MAIL_HOST` empty, no emails are sent.
+One Gmail account for the group sends the alert emails and receives the weekend backups (for example
+`nettrack.group12@gmail.com`). Gmail needs an **app password** for it, not the normal password:
+
+1. Create the Gmail account (or use one the group already has) and sign in to it.
+2. Turn on **2-Step Verification**: myaccount.google.com → Security.
+3. Make an app password: myaccount.google.com/apppasswords → name it `NetTrack` → **Create**. Google shows 16
+   letters; copy them.
+4. On the server, in the NetTrack folder: `bash deploy/email-setup.sh`. It asks for the Gmail address, the app
+   password (paste it; it isn't shown) and where the backups go (the same address unless you type another), sends a
+   test email, and can email tonight's backup right away.
+5. In NetTrack, **each person** in their own account: **Settings → Accounts**, put a real email address (the admin
+   account starts with `admin@nettrack.local`), save, then turn on **Email alerts**. **Send a test email** there
+   checks it.
+
+Without this (`MAIL_HOST` empty in `deploy/.env`) no emails are sent. A backup bigger than 18 MB can't be emailed
+(Gmail's limit); `backup.log` then says so.
 
 ## Later: Cloudflare Tunnel with your own domain
 
