@@ -232,10 +232,10 @@ All commands below run on the server, in the deploy folder: `cd ~/NetTrack/deplo
 
 ### Backups
 
-Every night at 2:30 a copy of the database goes to `deploy/backups/` (the newest 14 are kept). On **Saturdays and
-Sundays** that copy is also emailed to `BACKUP_EMAIL` (set up below), so a copy is safe even if the server is lost.
-`deploy/backups/backup.log` shows what happened each night. You can also copy one to your laptop, in PowerShell on
-your laptop:
+Every day at 2:30 server time (the server uses UTC: 10:30 AM in the Philippines) a copy of the database goes to
+`deploy/backups/` (the newest 14 are kept). On **Saturdays and Sundays** that copy is also emailed to `BACKUP_EMAIL`
+(set up below), so a copy is safe even if the server is lost. `deploy/backups/backup.log` shows what happened each
+day. You can also copy one to your laptop, in PowerShell on your laptop:
 
 ```powershell
 scp -i C:\Users\you\Downloads\nettrack.key ubuntu@203.0.113.10:NetTrack/deploy/backups/nettrack-2026-11-14-0230.sql.gz .

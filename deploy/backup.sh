@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Saves a copy of the NetTrack database in deploy/backups (DEPLOY.md, "Backups").
-# setup.sh runs it every night at 2:30; run it yourself before a big change:   bash deploy/backup.sh
+# setup.sh runs it every day at 2:30 server time (cloud servers use UTC: 10:30 AM in the Philippines).
+# Run it yourself before a big change:   bash deploy/backup.sh
 # Keeps the newest 14 copies.
 #
 # On Saturdays and Sundays it also emails the copy to BACKUP_EMAIL (deploy/.env, set by

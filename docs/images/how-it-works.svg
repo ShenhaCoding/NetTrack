@@ -73,8 +73,8 @@
   <text x="582" y="298" text-anchor="middle" class="small">every minute, saves status</text>
 
   <rect x="682" y="232" width="160" height="82" rx="10" class="box"/>
-  <text x="762" y="258" text-anchor="middle" class="title">Nightly backup</text>
-  <text x="762" y="280" text-anchor="middle" class="text">2:30 AM, keeps 14</text>
+  <text x="762" y="258" text-anchor="middle" class="title">Daily backup</text>
+  <text x="762" y="280" text-anchor="middle" class="text">every day, keeps 14</text>
   <text x="762" y="298" text-anchor="middle" class="small">Sat + Sun: also emailed</text>
 
   <rect x="322" y="344" width="520" height="66" rx="10" fill="#e8f3ea" stroke="#9cc5a1" stroke-width="1.5"/>

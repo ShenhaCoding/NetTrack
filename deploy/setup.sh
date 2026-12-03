@@ -184,7 +184,7 @@ else
 fi
 
 title "7/7  Daily backup and Tailscale"
-# A copy of the database every night at 2:30, in deploy/backups (backup.sh keeps 14)
+# A copy of the database every day at 2:30 server time (UTC on cloud servers), in deploy/backups (backup.sh keeps 14)
 echo "30 2 * * * $USER_NAME bash $NETTRACK_DIR/deploy/backup.sh >/dev/null 2>&1" >/etc/cron.d/nettrack-backup
 echo "Daily database backup: on (deploy/backups). Emails and weekend backup copies: bash deploy/email-setup.sh"
 

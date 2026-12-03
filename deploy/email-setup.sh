@@ -66,7 +66,7 @@ fi
 echo "App password received (ends with ...${password: -2})."
 
 title "2/3  Where the weekend backups go"
-echo "Every Saturday and Sunday at 2:30 AM the night's backup is emailed here."
+echo "Every Saturday and Sunday that day's backup is emailed here (2:30 server time = 10:30 AM in the Philippines)."
 saved=$(env_value BACKUP_EMAIL)
 read -rp "Email address [${saved:-$gmail}]: " backup
 backup=${backup// /}
