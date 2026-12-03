@@ -357,6 +357,15 @@ stays on your PC. The monitor sends the emails, so also set `'app_url'` if peopl
   Usernames that don't exist are counted the same way, so the message never tells whether an account exists.
 - **Signed out when away:** after 30 minutes without clicks, typing or moving the mouse, you're signed out and the
   login page says why. The 30-second refreshes don't count as activity, so a page left open doesn't keep you signed in.
+- **One sign-in per account:** signing in on another browser or device signs the older one out. Its next click
+  (or the 30-second refresh) goes to the login page, which says *"You were signed out because your account signed
+  in on another browser or device."* So each person needs their own account (Settings → Users), and you can't be
+  signed in on your laptop and phone at the same time with the same account. If someone signs in with your
+  password, you notice because you get signed out. `users.session_token` keeps the newest sign-in; signing out
+  of an older browser doesn't touch it.
+- **New password = signed out:** when an administrator gives someone a new password (Users tab), or the server's
+  `backend/scripts/set-password.php` does, whoever was signed in as that account is signed out. Changing your own
+  password keeps you signed in.
 - **Back button after logging out:** the browser may show a page from its memory (the back-forward cache).
   NetTrack hides it until the server confirms someone is signed in, otherwise it goes to the login page.
 
@@ -380,7 +389,7 @@ Edit and Delete buttons, and the server refuses those changes from them anyway (
 
 | Table | What it stores |
 |---|---|
-| `users` | Accounts that can sign in, the newest alert each one has seen, and their Email alerts switch |
+| `users` | Accounts that can sign in, their newest sign-in (one per account), the newest alert each one has seen, and their Email alerts switch |
 | `devices` | Every device: name, type, IP, MAC, location, manufacturer, notes, status, ping setting |
 | `activity_logs` | Every add / edit / delete / status change and who did it (the name stays after the account is deleted), for **Recent Activity** |
 | `status_changes` | Every status change of every device, for the history and uptime in the **View** popup |
@@ -422,7 +431,7 @@ Nothing changes for your laptop: keep using `docker compose up -d` in the main f
 docker compose run --rm tests
 ```
 
-This runs every test (65 now) in about 25 seconds and ends with **All 65 tests passed**, or lists the ones that
+This runs every test (67 now) in about 25 seconds and ends with **All 67 tests passed**, or lists the ones that
 failed and why. Run it before you push, and always before merging `test` into `main`. The first run takes a
 minute longer, because Docker builds the tests container.
 
@@ -439,7 +448,7 @@ has the green check.
 
 | File | What it tests |
 |---|---|
-| `tests/auth-test.php` | Sign in and out, wrong passwords and the lock, 401 when nobody is signed in, JSON only (CSRF) |
+| `tests/auth-test.php` | Sign in and out, wrong passwords and the lock, one sign-in per account, a new password signs out, 401 when nobody is signed in, JSON only (CSRF) |
 | `tests/devices-test.php` | Add, edit, delete, 422 for wrong data, the same IP twice, search, filters, sorting, pages, the ping after saving, Excel and CSV export, import |
 | `tests/reports-test.php` | Dashboard counts, alerts and the bell, Activity, Reports and its Excel file, least reliable devices |
 | `tests/users-test.php` | What a Viewer can't do, the account form, the last Administrator, deleting yourself, changing your password, the Email alerts switch |

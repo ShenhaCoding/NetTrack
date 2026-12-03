@@ -4,6 +4,7 @@
 // Login protection (the numbers are 'login' in backend/config/config.php):
 //   - 5 wrong passwords in 15 minutes lock that account for 15 minutes
 //   - 30 minutes without clicks or typing signs you out
+//   - one sign-in per account: signing in on another browser or device signs the older one out
 //
 // Roles: an Administrator can do everything; a Viewer can only look.
 
@@ -14,7 +15,7 @@ function current_user(): ?array
     static $user = false;
     if ($user === false) {
         $user = null;
-        if (!empty($_SESSION['user_id']) && !signed_out_for_inactivity()) {
+        if (!empty($_SESSION['user_id']) && !signed_out_for_inactivity() && !sign_in_replaced()) {
             $stmt = db()->prepare('SELECT id, username, email, role FROM users WHERE id = ?');
             $stmt->execute([$_SESSION['user_id']]);
             $user = $stmt->fetch() ?: null;
@@ -30,9 +31,11 @@ function require_user(): array
     $user = current_user();
     if (!$user) {
         $minutes = (int) config('login')['idle_minutes'];
-        json_error(signed_out_for_inactivity()
-            ? "You were signed out after $minutes minute" . ($minutes === 1 ? '' : 's') . ' without activity. Please sign in again.'
-            : 'Please sign in again.', 401);
+        json_error(match (true) {
+            signed_out_for_inactivity() => "You were signed out after $minutes minute" . ($minutes === 1 ? '' : 's') . ' without activity. Please sign in again.',
+            sign_in_replaced() === 'elsewhere' => 'You were signed out because your account signed in on another browser or device. Only one sign-in per account works at a time.',
+            default => 'Please sign in again.',
+        }, 401);
     }
     return $user;
 }
@@ -73,6 +76,31 @@ function signed_out_for_inactivity(): bool
     return $signedOut;
 }
 
+// One sign-in per account: users.session_token is the account's newest sign-in, and this
+// browser stays signed in only while it has that token. Returns why it was signed out:
+//   'elsewhere' = the account signed in on another browser or device since
+//   'ended'     = no sign-in is in use (an administrator set a new password, or this sign-in
+//                 is from before this rule)
+//   null        = still signed in
+function sign_in_replaced(): ?string
+{
+    static $reason = false;
+    if ($reason === false) {
+        $reason = null;
+        if (!empty($_SESSION['user_id'])) {
+            $stmt = db()->prepare('SELECT session_token FROM users WHERE id = ?');
+            $stmt->execute([$_SESSION['user_id']]);
+            $newest = $stmt->fetchColumn(); // false = the account was deleted (current_user handles that)
+            $mine = (string) ($_SESSION['session_token'] ?? '');
+            if ($newest !== false && ($mine === '' || !hash_equals((string) $newest, $mine))) {
+                $reason = $newest !== null && $mine !== '' ? 'elsewhere' : 'ended';
+                logout();
+            }
+        }
+    }
+    return $reason;
+}
+
 function display_name(array $user): string
 {
     return ucfirst($user['username']);
@@ -106,11 +134,21 @@ function attempt_login(string $login, string $password): bool
     session_regenerate_id(true);
     $_SESSION['user_id'] = (int) $row['id'];
     $_SESSION['last_active'] = time();
+
+    // This is now the account's only sign-in: any other browser signed in as it is signed out
+    $_SESSION['session_token'] = bin2hex(random_bytes(32));
+    db()->prepare('UPDATE users SET session_token = ? WHERE id = ?')->execute([$_SESSION['session_token'], $row['id']]);
     return true;
 }
 
 function logout(): void
 {
+    // Signing out of the newest sign-in leaves the account signed in nowhere.
+    // (An older, already replaced sign-in doesn't touch the newer one.)
+    if (!empty($_SESSION['user_id']) && !empty($_SESSION['session_token'])) {
+        db()->prepare('UPDATE users SET session_token = NULL WHERE id = ? AND session_token = ?')
+            ->execute([$_SESSION['user_id'], $_SESSION['session_token']]);
+    }
     $_SESSION = [];
     $cookie = session_get_cookie_params();
     setcookie(session_name(), '', [

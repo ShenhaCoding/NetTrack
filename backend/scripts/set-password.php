@@ -31,6 +31,8 @@ if (strlen($password) < 8) {
 
 set_password((int) $user['id'], $password);
 clear_wrong_passwords(login_key($user['username'])); // a locked login opens again
+// Whoever is signed in as this account is signed out: from now on only the new password works
+db()->prepare('UPDATE users SET session_token = NULL WHERE id = ?')->execute([$user['id']]);
 echo "The password of {$user['username']} was changed." . PHP_EOL;
 
 // Typed in (hidden, asked twice), or sent through a pipe (deploy/setup.sh).

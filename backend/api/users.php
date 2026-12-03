@@ -32,7 +32,8 @@ function save_user_from_request(array $me, ?array $user): never
         json_error('Please fix the highlighted fields.', 422, $errors);
     }
 
-    $savedId = save_user($data, $user ? (int) $user['id'] : null);
+    // A new password signs that person out, but not you when it's your own account
+    $savedId = save_user($data, $user ? (int) $user['id'] : null, signOut: !$user || (int) $user['id'] !== (int) $me['id']);
     log_activity($me['id'], $user ? 'updated' : 'added', "Account {$data['username']} " . ($user ? 'updated' : 'added'));
 
     json_response([

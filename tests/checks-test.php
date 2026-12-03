@@ -153,9 +153,11 @@ test('The notice also shows when the automatic checks stopped', function () {
 
 test('set-password.php gives an account a new password', function () {
     $account = add_account();
+    $before = signed_in($account['username']);
     $result = run_php_script('backend/scripts/set-password.php', [$account['username']], "brand-new-pass-1\n");
     same(0, $result['exit'], 'exit code (errors: ' . trim($result['errors']) . ')');
     contains('was changed', $result['output']);
+    expect_status(401, $before->get('auth.php'), 'whoever was signed in as it is signed out');
     signed_in($account['username'], 'brand-new-pass-1');
 
     $short = run_php_script('backend/scripts/set-password.php', [$account['username']], "short\n");

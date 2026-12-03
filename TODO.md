@@ -31,7 +31,7 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 - [x] 🟡 **Offline alerts.** A toast on every page, a red count on the bell in the header (and in the tab title), and an alerts popup.
 - [x] 🟡 **Email alerts** when a device goes offline or comes back: each person's own switch in Settings (off by default), at most one email every 10 minutes, and a Mailpit test inbox.
 - [x] 🔴 **More than one user.** Settings → Users lists every account with Add, Edit and Delete. Administrators can do everything, Viewers can only look, and the last Administrator can't be deleted.
-- [x] 🟡 **Login protection.** 5 wrong passwords lock the login for 15 minutes, and 30 minutes without activity signs you out.
+- [x] 🟡 **Login protection.** 5 wrong passwords lock the login for 15 minutes, 30 minutes without activity signs you out, and only one sign-in per account works (signing in elsewhere signs the older one out, so everyone needs their own account).
 
 ## 4. Add — good improvements
 
@@ -48,7 +48,7 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 - [x] 🟢 **Remove the XAMPP leftovers** from `README.md` and the code comments.
 - [x] 🟢 **Device types were written in three places.** They're now only in `frontend/src/validation/device-types.json`, which the backend reads too.
 - [x] 🟢 **Hide `README.md` and `TODO.md` from the browser.** The root `.htaccess` blocks every `.md` file.
-- [x] 🟡 **Automated tests**: 65 tests of the API and the helper functions, with their own database: `docker compose run --rm tests`. GitHub runs them after every push too (green check or red X on each commit).
+- [x] 🟡 **Automated tests**: 67 tests of the API and the helper functions, with their own database: `docker compose run --rm tests`. GitHub runs them after every push too (green check or red X on each commit).
 - [x] 🟡 **Ready for a real server** (`deploy` branch, see `DEPLOY.md`): https with Caddy at nettrack.duckdns.org, long random passwords in `deploy/.env`, only https open to the internet, the https-only sign-in cookie, no version numbers or frames, a nightly database backup, and **Checks paused per network** when the server can't reach a network (only that network pauses).
 - [ ] 🟢 **Put it online**: create the server (Oracle or Azure), DuckDNS and Tailscale, then follow `DEPLOY.md`.
 - [x] 🟢 **Short page addresses:** `/login`, `/devices`, `/reports`, ... instead of `/frontend/public/devices.html`. The old long addresses jump to the short ones. After pulling it, rebuild once: `docker compose up -d --build`.

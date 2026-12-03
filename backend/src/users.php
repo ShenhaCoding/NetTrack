@@ -46,7 +46,8 @@ function validate_user(array $input, ?array $existing): array
 }
 
 // Add an account (no $id) or update one. Returns its id.
-function save_user(array $data, ?int $id = null): int
+// A new password for someone else's account also signs them out, so only the new password works.
+function save_user(array $data, ?int $id = null, bool $signOut = true): int
 {
     $hash = $data['password'] === '' ? null : password_hash($data['password'], PASSWORD_DEFAULT);
 
@@ -54,6 +55,9 @@ function save_user(array $data, ?int $id = null): int
         // COALESCE: no new password = keep the old one
         db()->prepare('UPDATE users SET username = ?, email = ?, role = ?, password_hash = COALESCE(?, password_hash) WHERE id = ?')
             ->execute([$data['username'], $data['email'], $data['role'], $hash, $id]);
+        if ($hash !== null && $signOut) {
+            db()->prepare('UPDATE users SET session_token = NULL WHERE id = ?')->execute([$id]);
+        }
         return $id;
     }
 

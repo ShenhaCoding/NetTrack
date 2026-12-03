@@ -134,7 +134,11 @@ final class Browser
             }
             $answerHeaders[$name] = $value;
         }
-        return new Response($status, $answerHeaders, $text);
+        $response = new Response($status, $answerHeaders, $text);
+        if ($status === 200 && str_starts_with($path, 'auth.php?action=login')) {
+            newest_sign_in($response->data['user']['username'], $this);
+        }
+        return $response;
     }
 
     // Remember a cookie the server set, or forget it when the server deleted it (sign out).
@@ -153,11 +157,15 @@ final class Browser
 
 // ---- Test data ----
 
-// Signed in as the administrator from schema.sql (admin / admin123). Signs in only once.
+// Signed in as the administrator from schema.sql (admin / admin123). Signs in once, and again
+// only when a test signed in as admin somewhere else (one sign-in per account signed this one out).
 function admin(): Browser
 {
     static $browser = null;
-    return $browser ??= signed_in('admin', 'admin123');
+    if (!$browser || newest_sign_in('admin') !== $browser) {
+        $browser = signed_in('admin', 'admin123');
+    }
+    return $browser;
 }
 
 // Signed in as a Viewer (the account is added the first time).
@@ -166,9 +174,22 @@ function viewer(): Browser
     static $browser = null;
     if (!$browser) {
         add_account(['username' => 'viewer', 'role' => 'Viewer']);
+    }
+    if (!$browser || newest_sign_in('viewer') !== $browser) {
         $browser = signed_in('viewer', TEST_PASSWORD);
     }
     return $browser;
+}
+
+// The Browser that signed in as $username last (only that one is still signed in), or null.
+// Browser::send() keeps track.
+function newest_sign_in(string $username, ?Browser $set = null): ?Browser
+{
+    static $newest = [];
+    if ($set) {
+        $newest[$username] = $set;
+    }
+    return $newest[$username] ?? null;
 }
 
 // A new Browser signed in as $login.
