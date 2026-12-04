@@ -29,6 +29,13 @@ function check_device_now(int $id): ?string
 // others are checked as usual. Every page shows a "Checks paused for 192.168.1.x" notice then,
 // and a "Checks paused" notice when the monitor itself stopped.
 
+// The routers are asked more patiently than the devices: through Tailscale a teammate's network can
+// lose a third of the pings and answer after more than a second, and a few lost pings mustn't pause
+// a whole network. One answer out of 4 pings (2 seconds each) is enough. A computer that's really
+// off still pauses its network in the same round.
+const ROUTER_PINGS = 4;
+const ROUTER_WAIT_MS = 2000;
+
 // One round of the monitor (backend/scripts/check-status.php runs one every minute):
 // the routers first, then the devices that are due.
 // Returns ['checked' => how many devices, 'paused' => ['192.168.1.x' => '192.168.1.1', ...]].
@@ -53,8 +60,8 @@ function update_paused_networks(): array
     }
 
     // No answer to ping? A usual port is enough (some routers block ping)
-    $quiet = array_diff_key($routers, answered(ping_many($routers)));
-    $quiet = array_diff_key($quiet, answered(open_port_many($quiet)));
+    $quiet = array_diff_key($routers, answered(ping_many($routers, ROUTER_PINGS, timeoutMs: ROUTER_WAIT_MS)));
+    $quiet = array_diff_key($quiet, answered(open_port_many($quiet, timeoutMs: ROUTER_WAIT_MS)));
 
     $paused = [];
     foreach ($routers as $network => $address) {

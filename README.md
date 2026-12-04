@@ -221,7 +221,9 @@ devices keep their last status instead of turning Offline (so no flood of "went 
 - **"Checks paused for 192.168.1.x": it can't reach a network.** On a server (see [DEPLOY.md](DEPLOY.md)) NetTrack
   reaches each network through a computer in it. Each minute it first tries the **router of each network**:
   `'network_check'` in `backend/config/config.php`, `NETWORK_CHECK` in `deploy/.env` on the server, separated by
-  commas (`192.168.100.1,192.168.1.1`). A router that doesn't answer pauses **only its own network**: the devices
+  commas (`192.168.100.1,192.168.1.1`). It asks each router patiently (up to 4 pings, 2 seconds each; one answer is
+  enough), so a slow connection that loses a few pings doesn't pause anything. A router that doesn't answer pauses
+  **only its own network**: the devices
   whose address starts with the same three numbers. All other networks are checked as usual. A network starts
   again by itself when its router answers, and Activity shows when each one paused and started again. A network
   with no router in the list is always checked. On your laptop `network_check` is empty, so this never happens there.
@@ -447,7 +449,7 @@ Nothing changes for your laptop: keep using `docker compose up -d` in the main f
 docker compose run --rm tests
 ```
 
-This runs every test (69 now) in about 25 seconds and ends with **All 69 tests passed**, or lists the ones that
+This runs every test (70 now) in about 25 seconds and ends with **All 70 tests passed**, or lists the ones that
 failed and why. Run it before you push, and always before merging `test` into `main`. The first run takes a
 minute longer, because Docker builds the tests container.
 
@@ -468,7 +470,7 @@ has the green check.
 | `tests/devices-test.php` | Add, edit, delete, 422 for wrong data, the same IP twice, someone else's change while editing (409), search, filters, sorting, pages, the ping after saving, Excel and CSV export, import |
 | `tests/reports-test.php` | Dashboard counts, alerts and the bell, Activity, Reports and its Excel file, least reliable devices |
 | `tests/users-test.php` | What a Viewer can't do, the account form, the last Administrator, deleting yourself, changing your password, the Email alerts switch |
-| `tests/checks-test.php` | Checks paused per network (only the unreachable one pauses, starting again, two networks, a device saved there), the monitor stopped, `set-password.php`, the https-only cookie, no emails without `MAIL_HOST` |
+| `tests/checks-test.php` | Checks paused per network (routers asked patiently, only the unreachable one pauses, starting again, two networks, a device saved there), the monitor stopped, `set-password.php`, the https-only cookie, no emails without `MAIL_HOST` |
 | `tests/units-test.php` | Small functions called directly: durations, uptime %, Scan network ranges, CSV and Excel helpers, alert emails, an email with an attached backup, migrations safe to run twice |
 
 To add a test, put it in one of those files (or a new `tests/something-test.php`):

@@ -52,6 +52,26 @@ test('network_check lists one router per network', function () {
     same('192.168.1.x', network_label('192.168.1'));
 });
 
+test('Routers are asked more patiently than devices, so a few lost pings pause nothing', function () {
+    check(ROUTER_PINGS > 2, 'more pings than a device check (2)');
+    check(ROUTER_WAIT_MS > config('monitor')['timeout_ms'], 'a longer wait than a device check');
+    same(['ping', '-c', '4', '-W', '2', '192.168.1.1'], ping_command('192.168.1.1', ROUTER_WAIT_MS, ROUTER_PINGS),
+        'up to 4 pings, 2 seconds each: one answer is enough');
+
+    // A router that answers is still found at once, and a quiet one still pauses in the same round
+    checks_running();
+    nothing_due();
+    try {
+        with_network_check('10.99.204.254, 127.0.0.1', function () { // its own network, for a clean Activity below
+            $started = microtime(true);
+            same(['10.99.204.x' => '10.99.204.254'], update_paused_networks());
+            check(microtime(true) - $started < 15, 'the round still ends in seconds');
+        });
+    } finally {
+        checks_running();
+    }
+});
+
 test('No "Checks paused" while the monitor runs and reaches every network', function () {
     checks_running();
     same(['paused' => false], admin()->get('alerts.php')->data['checks']);
