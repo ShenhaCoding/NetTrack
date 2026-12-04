@@ -8,7 +8,7 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 - [x] 🟢 **NetTrack stays down after the PC restarts.** All four containers now have `restart: unless-stopped`, so everything comes back when Docker Desktop starts.
 - [x] 🟢 **The browser keeps old CSS/JS after an edit.** Apache's headers module is on and `.htaccess` sends `Cache-Control: no-cache`, so a normal refresh shows changes.
 - [x] 🟡 **Windows PCs and some printers show Offline even when they're on**, because they block ping. If ping fails, NetTrack now tries the usual ports (`'ports'` in `backend/config/config.php`).
-- [ ] 🟢 **A device that gets a new IP from the router shows Offline.** Set a DHCP reservation in the router for each monitored device so its IP never changes. (NetTrack can't find the new IP by MAC address, because Docker can't see MAC addresses.)
+- [x] 🟢 **A device that gets a new IP from the router shows Offline.** Set a DHCP reservation in the router for each monitored device so its IP never changes. (NetTrack can't find the new IP by MAC address, because Docker can't see MAC addresses.)
 - [x] 🟡 **Pages get slower as automatic devices are added.** `status.php` now only reads the saved statuses; the monitor container does all the pinging.
 - [x] 🟢 **After logging out, the Back button showed the old dashboard** (from the browser's back-forward cache). The page now checks the session first and goes to the login page.
 - [x] 🟢 **A deleted account's changes showed as "System"** (and a manual "marked offline" could look like an alert). Each activity entry now keeps the person's name.
