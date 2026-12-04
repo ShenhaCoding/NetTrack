@@ -9,7 +9,8 @@ Built with plain **HTML, CSS, JavaScript, PHP 8 and MySQL** (no frameworks, no b
 The pages are plain HTML files; JavaScript asks the PHP backend for the data as JSON.
 
 **New to NetTrack?** [docs/USER-GUIDE.md](docs/USER-GUIDE.md) shows every page with screenshots, and a diagram of how
-the online site reaches your home networks.
+the online site reaches your home networks. [docs/ADD-A-NETWORK.md](docs/ADD-A-NETWORK.md) adds another network (a
+teammate's home, the school lab) step by step, with a Tailscale account for that person.
 
 ## Folder structure
 
@@ -65,7 +66,7 @@ NetTrack/
 ├── docker/                    Dockerfile + Apache settings
 ├── docker-compose.yml         runs everything in Docker with one command
 ├── DEPLOY.md                  how to put NetTrack online
-├── docs/                      USER-GUIDE.md (every page with screenshots) and its images
+├── docs/                      USER-GUIDE.md (every page with screenshots) and its images, ADD-A-NETWORK.md (Tailscale)
 ├── tests/                     automated tests (docker compose run --rm tests)
 └── .htaccess                  short page addresses, and what the browser may open
 ```

@@ -172,7 +172,8 @@ is better).
    ```
 3. At [login.tailscale.com/admin/machines](https://login.tailscale.com/admin/machines): that computer → **⋯ → Edit
    route settings** → tick `192.168.100.0/24` → **Save**.
-4. Same page: **nettrack-server → ⋯ → Disable key expiry**, so the server stays connected.
+4. Same page: **nettrack-server → ⋯ → Disable key expiry**, so the server stays connected. Do the same for the
+   computer from step 1, or it's signed out of Tailscale after 180 days and its network pauses.
 
 Check it on the server: `ping -c 2 192.168.100.1` should get replies. Within a minute **Checks paused** goes away and
 the devices show their real status.
@@ -186,6 +187,9 @@ Good to know:
 - Another computer on the same network can share it too (same steps), so the checks keep running when one is off.
 
 ### More networks (a teammate's house, the school lab)
+
+Step by step, with who does what, inviting the teammate to Tailscale and what to check when it doesn't work:
+**[docs/ADD-A-NETWORK.md](docs/ADD-A-NETWORK.md)**. In short:
 
 Each network needs **one computer inside it** doing step 6 with **its own** network (for example `192.168.1.0/24`);
 invite its owner first at **login.tailscale.com/admin/users → Invite users**. Every network must use different

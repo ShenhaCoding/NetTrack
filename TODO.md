@@ -55,6 +55,7 @@ Tick a box (`- [x]`) when an item is done. Size: 🟢 small (an hour or two), �
 - [x] 🟡 **Emails and off-server backups:** `deploy/email-setup.sh` sets up one team Gmail that sends the alert emails and receives a copy of the database backup every **Saturday and Sunday** (`deploy/backup.sh`; `bash deploy/backup.sh --email` sends one now). What happened each night is in `deploy/backups/backup.log`.
 - [x] 🟢 **Turn the emails on online:** the team Gmail (2-Step Verification and an app password) is set up on the server with `bash deploy/email-setup.sh`, and the first backup was emailed on Dec 4, 2026. Weekend backups go out on their own from now on. For alert emails, each person still sets a real email and turns on **Email alerts** in Settings → Accounts.
 - [x] 🟢 **User guide** for the panel: `docs/USER-GUIDE.md`, every page with a screenshot and a diagram of how the online site reaches the home networks.
+- [x] 🟢 **Add-a-network guide:** `docs/ADD-A-NETWORK.md`, step by step: find the network's numbers, invite the teammate to Tailscale, share and approve the network, add its router to `NETWORK_CHECK`, scan its devices, and what to check when it doesn't work.
 - [x] 🟢 **Short page addresses:** `/login`, `/devices`, `/reports`, ... instead of `/frontend/public/devices.html`. The old long addresses jump to the short ones. After pulling it, rebuild once: `docker compose up -d --build`.
 - [ ] 🟢 **Maybe later:** a custom 404 page.
 

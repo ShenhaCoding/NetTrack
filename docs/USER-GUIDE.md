@@ -17,7 +17,8 @@ http://localhost:8080.) The screenshots below use demo devices.
 3. The **monitor** pings every automatic device once a minute and saves Online or Offline, with the time.
 4. The devices are in **home networks** (`192.168.100.x` and `192.168.1.x`), which the internet can't reach.
    **Tailscale** solves that: a private, encrypted network between the server and one laptop in each home. That
-   laptop is a *subnet router*: it passes the server's pings on to its home network.
+   laptop is a *subnet router*: it passes the server's pings on to its home network. To add another network, see
+   [ADD-A-NETWORK.md](ADD-A-NETWORK.md).
 5. A **team Gmail** sends the alert emails, and every Saturday and Sunday it receives a copy of the database
    backup, so the data is safe even if the server is lost.
 
